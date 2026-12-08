@@ -25,11 +25,11 @@ jobs:
         with:
           version-file: .v-version
       - run: v version
-      - name: Verify reported V revision
+      - name: Verify reported V version
         shell: bash
         run: |
-          revision=$(cat .v-commit)
-          v version | grep -F "${revision:0:7}"
+          expected=$(cat .v-version)
+          v version | grep -F "V ${expected}"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
@@ -45,11 +45,11 @@ jobs:
       - uses: vlang/setup-v@663cc08827d1fc0532ee755b4dedbb183c11d06a
         with:
           version-file: .v-version
-      - name: Verify reported V revision
+      - name: Verify reported V version
         shell: bash
         run: |
-          revision=$(cat .v-commit)
-          v version | grep -F "${revision:0:7}"
+          expected=$(cat .v-version)
+          v version | grep -F "V ${expected}"
       - name: External VMODULES import probe (GC default and -gc none)
         run: make ext-probe
       - name: ASan/LSan/UBSan leak-free verification under -gc none

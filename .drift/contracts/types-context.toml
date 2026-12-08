@@ -1,0 +1,90 @@
+drift = "0.3"
+id = "types-context"
+intent = "Verify fail-closed zero Context, zero-alloc background(), monotonic deadline clamping, non-negative remaining(), idempotent Cancel, and reentrancy-safe CancellationRegistration in types.context."
+
+[use]
+profile = "types-api@1"
+
+[scope]
+surface = "types.context"
+writes = []
+reads = ["OS_MONOTONIC_CLOCK"]
+indirect = "none"
+
+[bind]
+code = ["context/**"]
+
+[cases.zero-context-fails-closed]
+at = ["unit"]
+writes = []
+when.operation = "context_zero"
+then.ok = false
+then.error_code = "5006"
+then.bool_output = true
+
+[cases.child-cannot-extend-parent-deadline]
+at = ["unit"]
+when.operation = "deadline_clamp"
+when.int_arg = 1000
+when.int_input = 5000
+then.ok = true
+then.error_code = ""
+then.int_output = 1000
+
+[cases.negative-timeout-rejected]
+at = ["unit"]
+writes = []
+when.operation = "with_timeout"
+when.int_input = -1
+then.ok = false
+then.error_code = "5003"
+
+[cases.invalid-options-rejected]
+at = ["unit"]
+writes = []
+when.operation = "with_cancel_invalid_options"
+when.int_limit = 0
+then.ok = false
+then.error_code = "5007"
+
+[cases.remaining-never-negative-after-expiry]
+at = ["unit"]
+when.operation = "advance_past_deadline"
+when.int_arg = 1000
+when.int_input = 2500
+then.ok = true
+then.error_code = ""
+then.int_output = 0
+then.int_secondary = 5002
+
+[cases.cancel-propagates-and-is-idempotent]
+at = ["unit"]
+when.operation = "cancel_parent_n_times"
+when.int_input = 3
+then.ok = true
+then.error_code = ""
+then.bool_output = true
+then.int_output = 5001
+then.int_secondary = 1
+
+[cases.registration-close-prevents-callback]
+at = ["unit"]
+when.operation = "unregister_before_cancel"
+when.int_input = 1
+then.ok = true
+then.error_code = ""
+then.int_output = 0
+
+[cases.registration-reentrant-close-does-not-deadlock]
+at = ["unit"]
+when.operation = "reentrant_close_inside_callback"
+then.ok = true
+then.error_code = ""
+then.int_output = 1
+then.bool_output = false
+
+[approval]
+behavior_ref = "dr2b:97dd1b348ac2"
+assurance_ref = "dr2a:f140229e5b75"
+by = "Lukasz Radkiewicz"
+at = 2026-12-08T18:56:49Z

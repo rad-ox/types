@@ -1,0 +1,91 @@
+drift = "0.3"
+id = "types-validate"
+intent = "Verify fail-closed boundary validation, deterministic violation order, bounded report truncation, metered step and depth limits, and cross-field rules in types.validate."
+
+[use]
+profile = "types-api@1"
+
+[scope]
+surface = "types.validate"
+writes = []
+reads = []
+indirect = "none"
+
+[bind]
+code = ["validate/**"]
+
+[cases.report-rejects-zero-limit]
+at = ["unit"]
+writes = []
+when.operation = "new_report"
+when.int_limit = 0
+then.ok = false
+then.error_code = "3001"
+
+[cases.report-zero-value-fails-closed]
+at = ["unit"]
+writes = []
+when.operation = "report_zero"
+then.ok = false
+then.error_code = "3007"
+then.bool_output = false
+
+[cases.report-deterministic-order]
+at = ["unit"]
+when.operation = "add_violations"
+when.int_limit = 4
+when.samples = ["server.host", "server.port"]
+then.ok = true
+then.error_code = ""
+then.int_output = 2
+then.bool_output = false
+then.items = ["server.host", "server.port"]
+
+[cases.report-truncates-atomically-preserving-first]
+at = ["unit"]
+when.operation = "add_violations_overflow"
+when.int_limit = 1
+when.samples = ["server.host", "server.port"]
+then.ok = false
+then.error_code = "3003"
+then.int_output = 1
+then.bool_output = true
+then.text_output = "server.host"
+
+[cases.context-enforces-step-budget]
+at = ["unit"]
+writes = []
+when.operation = "context_steps"
+when.int_limit = 2
+when.int_input = 3
+then.ok = false
+then.error_code = "3005"
+then.int_output = 2
+
+[cases.context-enforces-depth-limit-and-rejects-dot]
+at = ["unit"]
+writes = []
+when.operation = "context_enter"
+when.int_limit = 1
+when.samples = ["server", "tls"]
+then.ok = false
+then.error_code = "3006"
+then.int_output = 1
+then.text_output = "server"
+
+[cases.cross-field-reports-violation-without-mutating-input]
+at = ["unit"]
+when.operation = "cross_field_order"
+when.int_input = 10
+when.int_arg = 5
+then.ok = true
+then.error_code = ""
+then.int_output = 1
+then.bool_output = true
+then.text_output = "range"
+
+[approval]
+behavior_ref = "dr2b:d4221546a346"
+assurance_ref = "dr2a:9469f88fa5c1"
+by = "Lukasz Radkiewicz"
+at = 2026-12-08T18:56:49Z

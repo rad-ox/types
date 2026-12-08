@@ -1,0 +1,94 @@
+drift = "0.3"
+id = "types-errors"
+intent = "Verify structured IError codes, semantic categories, explicit policy-driven secret redaction, multi-level causal preservation, and bounded ErrorGroup atomicity in types.errors."
+
+[use]
+profile = "types-api@1"
+
+[scope]
+surface = "types.errors"
+writes = []
+reads = []
+indirect = "none"
+
+[bind]
+code = ["errors/**"]
+
+[cases.invalid-field-error]
+at = ["unit"]
+when.operation = "invalid"
+when.input = "port"
+when.text_arg = "out of range"
+then.ok = false
+then.error_code = "2001"
+then.category = "invalid_input"
+then.text_output = "port"
+
+[cases.secret-field-uses-policy-replacement]
+at = ["unit"]
+when.operation = "secret_field"
+when.input = "api_token"
+when.policy_replacement = "[MASKED]"
+then.ok = true
+then.error_code = ""
+then.bool_output = true
+then.text_output = "[MASKED]"
+
+[cases.policy-redacts-matching-key-and-hides-secret]
+at = ["unit"]
+when.operation = "field_with_policy"
+when.input = "db_password"
+when.text_arg = "hunter2"
+when.policy_replacement = "[HIDDEN]"
+then.ok = true
+then.error_code = ""
+then.bool_output = true
+then.bool_secondary = false
+then.text_output = "[HIDDEN]"
+
+[cases.empty-redaction-policy-fails-closed]
+at = ["unit"]
+writes = []
+when.operation = "secret_field"
+when.input = "api_token"
+when.policy_replacement = ""
+then.ok = false
+then.error_code = "2001"
+
+[cases.wrap-three-levels-preserves-distinct-codes]
+at = ["unit"]
+when.operation = "wrap_three_levels"
+when.int_input = 2005
+when.int_arg = 2007
+when.int_limit = 2011
+then.ok = true
+then.error_code = ""
+then.int_output = 2011
+then.int_secondary = 2007
+then.int_tertiary = 2005
+then.bool_output = true
+
+[cases.group-rejects-non-positive-limit]
+at = ["unit"]
+writes = []
+when.operation = "new_group"
+when.int_limit = 0
+then.ok = false
+then.error_code = "2001"
+
+[cases.group-overflow-preserves-state-and-order]
+at = ["unit"]
+writes = []
+when.operation = "group_add_overflow"
+when.int_limit = 2
+when.samples = [2001, 2002, 2003]
+then.ok = false
+then.error_code = "2008"
+then.int_output = 2
+then.items = [2001, 2002]
+
+[approval]
+behavior_ref = "dr2b:898ae9ed03e2"
+assurance_ref = "dr2a:41ec10f8661b"
+by = "Lukasz Radkiewicz"
+at = 2026-12-08T18:56:49Z

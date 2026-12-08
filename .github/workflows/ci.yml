@@ -1,0 +1,58 @@
+name: Native CI (not DRIFT release gate)
+'on':
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  V_C_ERROR_BUG_REPORT_DISABLED: "1"
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: vlang/setup-v@663cc08827d1fc0532ee755b4dedbb183c11d06a
+        with:
+          version-file: .v-version
+      - run: v version
+      - name: Verify reported V revision
+        shell: bash
+        run: |
+          revision=$(cat .v-commit)
+          v version | grep -F "${revision:0:7}"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - run: python tools/check_imports.py
+      - run: python tools/test.py --format --vet
+  linux-quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: vlang/setup-v@663cc08827d1fc0532ee755b4dedbb183c11d06a
+        with:
+          version-file: .v-version
+      - name: Verify reported V revision
+        shell: bash
+        run: |
+          revision=$(cat .v-commit)
+          v version | grep -F "${revision:0:7}"
+      - name: External VMODULES import probe (GC default and -gc none)
+        run: make ext-probe
+      - name: ASan/LSan/UBSan leak-free verification under -gc none
+        run: make lsan
+      - name: Verify vendored DRIFT bridge provenance
+        run: make bridge-provenance

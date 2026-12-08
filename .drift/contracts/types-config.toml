@@ -1,0 +1,100 @@
+drift = "0.3"
+id = "types-config"
+intent = "Verify explicit source precedence, fail-closed schema validation, policy-driven secret redaction, immutable Snapshot, and atomic Watcher reload in types.config."
+
+[use]
+profile = "types-api@1"
+
+[scope]
+surface = "types.config"
+writes = []
+reads = ["CONFIG_FILE", "PROCESS_ENV", "PROCESS_ARGS"]
+indirect = "none"
+
+[bind]
+code = ["config/**"]
+
+[cases.explicit-source-precedence-and-provenance]
+at = ["unit"]
+when.operation = "load_two_sources"
+when.input = "8080"
+when.text_arg = "9090"
+when.flag = false
+then.ok = true
+then.error_code = ""
+then.int_output = 9090
+then.text_output = "env"
+
+[cases.reversed-source-precedence-flips-winner]
+at = ["unit"]
+when.operation = "load_two_sources"
+when.input = "8080"
+when.text_arg = "9090"
+when.flag = true
+then.ok = true
+then.error_code = ""
+then.int_output = 8080
+then.text_output = "file"
+
+[cases.missing-required-key-fails-closed]
+at = ["unit"]
+writes = []
+when.operation = "load_missing_required"
+when.input = "port"
+then.ok = false
+then.error_code = "7004"
+
+[cases.unknown-key-rejected-by-default]
+at = ["unit"]
+writes = []
+when.operation = "load_unknown_key"
+when.input = "extra_key"
+then.ok = false
+then.error_code = "7003"
+
+[cases.duplicate-key-in-single-source-rejected]
+at = ["unit"]
+writes = []
+when.operation = "duplicate_in_source"
+when.input = "port"
+then.ok = false
+then.error_code = "7006"
+
+[cases.sensitive-key-redacted-with-explicit-policy]
+at = ["unit"]
+when.operation = "format_redacted_secret"
+when.input = "secret-value-123"
+when.policy_replacement = "[MASKED]"
+then.ok = true
+then.error_code = ""
+then.bool_output = false
+then.bool_secondary = true
+then.text_output = "api_key=[MASKED]"
+
+[cases.watcher-preserves-last-valid-snapshot-and-provenance-on-failed-reload]
+at = ["unit"]
+writes = []
+when.operation = "watcher_failed_reload"
+when.int_arg = 8080
+when.input = "not-an-int"
+then.ok = false
+then.error_code = "7005"
+then.int_output = 8080
+then.int_secondary = 1
+then.text_output = "file"
+
+[cases.watcher-reload-propagates-context-canceled]
+at = ["unit"]
+writes = []
+when.operation = "watcher_reload_canceled"
+when.int_arg = 8080
+then.ok = false
+then.error_code = "5001"
+then.int_output = 8080
+then.int_secondary = 1
+
+[approval]
+behavior_ref = "dr2b:d416741adf5b"
+assurance_ref = "dr2a:835354436291"
+by = "Lukasz Radkiewicz"
+at = 2026-12-08T18:56:49Z

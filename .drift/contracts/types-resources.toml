@@ -1,0 +1,92 @@
+drift = "0.3"
+id = "types-resources"
+intent = "Verify explicit finite/unlimited Limits, atomic Quota conservation, hierarchical Budget all-or-nothing rollback, and single-owner idempotent Lease release in types.resources."
+
+[use]
+profile = "types-api@1"
+
+[scope]
+surface = "types.resources"
+writes = []
+reads = []
+indirect = "none"
+
+[bind]
+code = ["resources/**"]
+
+[cases.unset-limit-fails-closed]
+at = ["unit"]
+writes = []
+when.operation = "validate_unset_limit"
+then.ok = false
+then.error_code = "4001"
+
+[cases.soft-exceeding-hard-rejected]
+at = ["unit"]
+writes = []
+when.operation = "validate_limits"
+when.int_input = 200
+when.int_limit = 100
+then.ok = false
+then.error_code = "4001"
+
+[cases.quota-conservation-and-no-oversubscription]
+at = ["unit"]
+writes = []
+when.operation = "quota_sequence"
+when.int_limit = 100
+when.samples = [60, 60]
+then.ok = true
+then.error_code = ""
+then.bool_output = false
+then.int_output = 60
+then.int_secondary = 40
+
+[cases.budget-hierarchical-rollback-on-parent-limit]
+at = ["unit"]
+writes = []
+when.operation = "child_acquire"
+when.int_input = 80
+when.int_arg = 50
+when.int_limit = 100
+then.ok = false
+then.error_code = "4003"
+then.int_output = 0
+then.int_secondary = 0
+then.int_tertiary = 0
+
+[cases.lease-close-idempotent-same-owner]
+at = ["unit"]
+when.operation = "double_close_lease"
+when.int_input = 40
+when.int_limit = 100
+then.ok = true
+then.error_code = ""
+then.int_output = 0
+then.int_secondary = 0
+then.bool_output = false
+
+[cases.acquire-rejected-after-budget-close]
+at = ["unit"]
+writes = []
+when.operation = "acquire_after_budget_close"
+when.int_input = 30
+when.int_limit = 100
+then.ok = false
+then.error_code = "4004"
+
+[cases.lease-close-after-budget-close-returns-quota]
+at = ["unit"]
+when.operation = "release_after_budget_close"
+when.int_input = 30
+when.int_limit = 100
+then.ok = true
+then.error_code = ""
+then.int_output = 0
+then.int_secondary = 0
+
+[approval]
+behavior_ref = "dr2b:b9bce7678335"
+assurance_ref = "dr2a:ff5a983eeed3"
+by = "Lukasz Radkiewicz"
+at = 2026-12-08T18:56:49Z

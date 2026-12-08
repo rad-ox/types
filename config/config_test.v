@@ -998,3 +998,95 @@ fn test_watcher_concurrent_reload_and_snapshot() {
 		w_schema.fields.free()
 	}
 }
+
+fn test_watcher_wait_change_polls_until_deadline_and_detects_update() {
+	path := make_test_temp_path('watcher_wait_change')
+	defer {
+		if os.exists(path) {
+			os.rm(path) or {
+				msg := err.msg()
+				unsafe {
+					err.free()
+					msg.free()
+				}
+			}
+		}
+		unsafe { path.free() }
+	}
+	write_test_file(path, 'port = 8080\n')
+	w_sources := [
+		SourceSpec(FileSource{
+			path:        path
+			max_bytes:   4096
+			max_entries: 16
+		}),
+	]
+	w_schema := Schema{
+		fields:         [
+			FieldSpec{
+				key:        'port'
+				value_type: .int_val
+				required:   true
+			},
+		]
+		allow_unknown:  false
+		max_violations: 4
+	}
+	mut w := open_watcher(w_sources, w_schema, LoadOptions{ max_entries: 16 })!
+	defer {
+		w.destroy()
+		unsafe {
+			w_sources.free()
+			w_schema.fields.free()
+		}
+	}
+
+	// Unchanged file must keep polling until context deadline (5002), never returning an unchanged snapshot.
+	mut bg := context.background()
+	mut t_ctx, mut cancel := context.with_timeout(mut bg, 25 * time.millisecond, context.ContextOptions{
+		max_callbacks: 2
+		max_children:  2
+	})!
+	if mut unchanged := w.wait_change(&t_ctx, 5 * time.millisecond) {
+		unchanged.destroy()
+		t_ctx.destroy()
+		cancel.close()
+		assert false, 'wait_change returned an unchanged snapshot instead of waiting for deadline'
+	} else {
+		assert err.code() == context.err_deadline_exceeded
+		unsafe { err.free() }
+	}
+	t_ctx.destroy()
+	cancel.close()
+
+	// File update must be detected and returned with incremented version.
+	write_test_file(path, 'port = 9090\n')
+	mut updated := w.wait_change(&bg, 5 * time.millisecond)!
+	assert updated.version() == 2
+	assert updated.get_int('port')! == 9090
+	updated.destroy()
+
+	// Invalid file during wait_change must fail while preserving the last valid snapshot.
+	write_test_file(path, 'port = not_an_int\n')
+	if mut bad := w.wait_change(&bg, 5 * time.millisecond) {
+		bad.destroy()
+		assert false
+	} else {
+		assert err.code() == err_type_mismatch
+		unsafe { err.free() }
+	}
+	mut preserved := w.snapshot()!
+	assert preserved.version() == 2
+	assert preserved.get_int('port')! == 9090
+	preserved.destroy()
+
+	// Closed watcher must fail wait_change with err_closed.
+	w.close()
+	if mut closed_snap := w.wait_change(&bg, 5 * time.millisecond) {
+		closed_snap.destroy()
+		assert false
+	} else {
+		assert err.code() == err_closed
+		unsafe { err.free() }
+	}
+}

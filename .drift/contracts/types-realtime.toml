@@ -1,0 +1,76 @@
+drift = "0.3"
+id = "types-realtime"
+intent = "Verify fail-closed ExecutionProfile, domain-checked local monotonic Deadline slack/overrun, and deterministic non-WCET TimingReport quantiles, misses, and jitter in types.realtime."
+
+[use]
+profile = "types-api@1"
+
+[scope]
+surface = "types.realtime"
+writes = []
+reads = ["OS_MONOTONIC_CLOCK"]
+indirect = "none"
+
+[bind]
+code = ["realtime/**"]
+
+[cases.unset-profile-fails-closed]
+at = ["unit"]
+writes = []
+when.operation = "new_profile_empty"
+when.input = ""
+then.ok = false
+then.error_code = "8001"
+
+[cases.deadline-overrun-and-slack]
+at = ["unit"]
+when.operation = "deadline_eval"
+when.int_arg = 1000
+when.int_limit = 300
+when.int_input = 1500
+then.ok = true
+then.error_code = ""
+then.bool_output = true
+then.int_output = 200
+then.int_secondary = -200
+
+[cases.deadline-exact-budget-is-not-missed]
+at = ["unit"]
+when.operation = "deadline_eval"
+when.int_arg = 1000
+when.int_limit = 300
+when.int_input = 1300
+then.ok = true
+then.error_code = ""
+then.bool_output = false
+then.int_output = 0
+then.int_secondary = 0
+
+[cases.summarize-samples-all-ranks-jitter-misses-and-non-wcet]
+at = ["unit"]
+when.operation = "summarize"
+when.samples = [100, 500, 200, 400, 300]
+when.int_limit = 300
+then.ok = true
+then.error_code = ""
+then.bool_output = false
+then.bool_secondary = true
+then.int_output = 400
+then.int_secondary = 2
+then.int_tertiary = 5
+then.items = [100, 300, 500, 500, 500]
+
+[cases.empty-samples-rejected]
+at = ["unit"]
+writes = []
+when.operation = "summarize"
+when.samples = []
+when.int_limit = 100
+then.ok = false
+then.error_code = "8007"
+
+[approval]
+behavior_ref = "dr2b:ff546818449b"
+assurance_ref = "dr2a:2342acbbdff6"
+by = "Lukasz Radkiewicz"
+at = 2026-12-08T18:56:49Z

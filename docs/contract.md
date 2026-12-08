@@ -1,0 +1,29 @@
+# Behaviour Contracts and DRIFT Assurance
+
+DRIFT schema `0.3` is the sole authoritative source for approved behavioural contracts (pinned CLI `0.14.1`, pinned source revision in `.drift-revision`). `README.md` and `docs/modules/*.md` explain the API; they never override approved contracts.
+
+## Contract Plan (8 Modules)
+
+All contracts use the typed `types-api@1` profile (`.drift/profiles/types-api@1.toml`, drafted alongside the contracts for owner review), where:
+- `when.operation`, `when.input`, `when.int_input`, `when.int_arg`, `when.int_limit`, `when.text_arg`, `when.flag` describe the deterministic scenario and parameters;
+- `then.ok`, `then.int_output`, `then.int_secondary`, `then.bool_output`, `then.text_output`, `then.items` record the concrete expected projection;
+- `then.error_code` records the stable local decimal error code as text (`""` on success) — never fragile diagnostic prose.
+
+| Contract file | Module | Code binding | Core verified properties |
+|---|---|---|---|
+| `.drift/contracts/types-core.toml` | `types` | `types.v` | Checked constructors, mutation preservation, overflow guards, NaN/Inf rejection, zero-value fail-closed |
+| `.drift/contracts/types-errors.toml` | `types.errors` | `errors/**` | Stable codes + semantic categories, policy-driven secret redaction, 3-level cause preservation, bounded `ErrorGroup` atomicity |
+| `.drift/contracts/types-validate.toml` | `types.validate` | `validate/**` | Fail-closed zero `Report`, deterministic order, truncation preserving first items, distinct step/depth error codes, cross-field diagnostics |
+| `.drift/contracts/types-resources.toml` | `types.resources` | `resources/**` | Explicit `Limit`/`Limits`, atomic `Quota` conservation, hierarchical `Budget` rollback, single-owner idempotent `Lease` release |
+| `.drift/contracts/types-context.toml` | `types.context` | `context/**` | Fail-closed zero `Context`, monotonic deadline clamping, non-negative `remaining()`, idempotent `Cancel`, reentrant-safe `CancellationRegistration` |
+| `.drift/contracts/types-clock.toml` | `types.clock` | `clock/**` | Explicit source, independent wall/mono checks, `ManualClock` non-regression, RFC3339 offset (`+HH:MM`, `Z`, `-00:00`) + `frac_digits` round-trip, epoch verification |
+| `.drift/contracts/types-config.toml` | `types.config` | `config/**` | Explicit source precedence + reversal, fail-closed missing/unknown/ambiguous keys, policy redaction, atomic `Watcher` reload preserving values + provenance + version |
+| `.drift/contracts/types-realtime.toml` | `types.realtime` | `realtime/**` | Fail-closed `ExecutionProfile`, domain-checked `Deadline` slack/overrun (exact `-max_i64`), deterministic quantile/miss `TimingReport`, `is_wcet_certified() == false` |
+
+## Governance Rules
+
+- All contracts in `.drift/contracts/` start as **unapproved drafts** verified with `drift fmt` and `drift check .drift --json`.
+- **Owner-only approval:** agents never execute `drift approve`, never fabricate `ci/drift-cli.sha256`, and never emit fake event shards or receipts.
+- **No production dependency on DRIFT:** `tools/check_imports.py` fails if any production source imports `drift_v`.
+- `verified` covers only declared predicates under the pinned bridge protocol; `killed` measures contract-mutant sensitivity, not implementation mutation score. See `docs/governance.md` and `docs/evidence.md`.
+

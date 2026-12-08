@@ -1,0 +1,149 @@
+drift = "0.3"
+id = "types-core"
+intent = "Verify checked domain value constructors, mutation preservation, overflow guards, and zero-value fail-closed invariants in root module types without duplicating native Option or Result."
+
+[use]
+profile = "types-api@1"
+
+[scope]
+surface = "types"
+writes = []
+reads = []
+indirect = "none"
+
+[bind]
+code = ["types.v", "types_test.v", "types_laws_test.v"]
+
+[cases.typed-id-valid]
+at = ["unit"]
+when.operation = "typed_id"
+when.input = "user-42"
+then.ok = true
+then.error_code = ""
+then.text_output = "user-42"
+then.bool_output = true
+
+[cases.typed-id-empty-rejected]
+at = ["unit"]
+writes = []
+when.operation = "typed_id"
+when.input = ""
+then.ok = false
+then.error_code = "1002"
+
+[cases.typed-id-control-byte-rejected]
+at = ["unit"]
+writes = []
+when.operation = "typed_id"
+when.input = "bad\nid"
+then.ok = false
+then.error_code = "1001"
+
+[cases.positive-valid-and-checked-add]
+at = ["unit"]
+when.operation = "positive_add"
+when.int_input = 40
+when.int_arg = 2
+then.ok = true
+then.error_code = ""
+then.int_output = 42
+
+[cases.positive-zero-rejected]
+at = ["unit"]
+writes = []
+when.operation = "positive"
+when.int_input = 0
+then.ok = false
+then.error_code = "1003"
+
+[cases.positive-overflow-rejected]
+at = ["unit"]
+writes = []
+when.operation = "positive_add_i64_str"
+when.input = "9223372036854775807"
+when.int_arg = 1
+then.ok = false
+then.error_code = "1008"
+
+[cases.non-empty-string-utf8]
+at = ["unit"]
+when.operation = "non_empty_string"
+when.input = "caffè"
+then.ok = true
+then.error_code = ""
+then.int_output = 6
+then.int_secondary = 5
+
+[cases.non-empty-string-invalid-utf8-rejected]
+at = ["unit"]
+writes = []
+when.operation = "non_empty_string_invalid_utf8"
+then.ok = false
+then.error_code = "1001"
+
+[cases.non-empty-array-push-and-failed-set-atomicity]
+at = ["unit"]
+when.operation = "non_empty_array_ops"
+when.samples = [10, 20]
+when.int_input = 30
+when.int_arg = 99
+then.ok = false
+then.error_code = "1004"
+then.int_output = 3
+then.items = [10, 20, 30]
+
+[cases.non-empty-array-rejects-empty]
+at = ["unit"]
+writes = []
+when.operation = "non_empty_array_empty"
+when.samples = []
+then.ok = false
+then.error_code = "1002"
+
+[cases.range-half-open-bounds-and-span]
+at = ["unit"]
+when.operation = "range_eval"
+when.int_input = 5
+when.int_arg = 1
+when.int_limit = 5
+then.ok = true
+then.error_code = ""
+then.bool_output = false
+then.int_output = 4
+
+[cases.range-inverted-rejected]
+at = ["unit"]
+writes = []
+when.operation = "range_new"
+when.int_arg = 10
+when.int_limit = 2
+then.ok = false
+then.error_code = "1005"
+
+[cases.bounded-nan-and-inf-rejected]
+at = ["unit"]
+writes = []
+when.operation = "bounded_float_nonfinite"
+when.input = "nan"
+then.ok = false
+then.error_code = "1006"
+
+[cases.bounded-zero-value-fails-closed]
+at = ["unit"]
+writes = []
+when.operation = "bounded_zero"
+then.ok = false
+then.error_code = "1007"
+
+[cases.validated-zero-value-fails-closed]
+at = ["unit"]
+writes = []
+when.operation = "validated_zero"
+then.ok = false
+then.error_code = "1007"
+
+[approval]
+behavior_ref = "dr2b:0768d833a6af"
+assurance_ref = "dr2a:acc2f9add971"
+by = "Lukasz Radkiewicz"
+at = 2026-12-08T18:56:49Z

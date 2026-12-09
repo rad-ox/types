@@ -1,10 +1,22 @@
-# Agent rules
-- Read README, docs and `.drift/contracts/` before edits. Implement against approved behaviour.
-- Never approve, sign, weaken, delete or silently rewrite contracts, profiles, policy, trust roots, workflows or acceptance tests. Propose changes separately to the owner; never run `drift approve` on their behalf.
-- Add tests without weakening existing checks; do not generate observations from expected values, replay stale evidence or fabricate receipts. Report blocked, missing and unknown honestly.
-- Keep unsafe and FFI confined; document lifetime, errors and complexity. Run unit tests, examples and the DRIFT gate when configured.
-- No production dependency on DRIFT. No secrets in tests, logs or proof artifacts.
+# AGENTS.md — radoxv/base
 
-Do not treat example profile tests as domain coverage. Preserve failing seeds; do not weaken the oracle or synthesize evidence. Never create or update trusted CLI digests, signing keys or approval seals on behalf of owners.
+Zero-dependency V 0.5.3 foundation library (`base.v` + 8 acyclic submodules:
+`types`, `errors`, `validate`, `resources`, `context`, `clock`, `config`, `realtime`).
+Supports default GC and `-gc none` (0 leaks under ASan/LSan/UBSan; 0 races under TSan).
 
-Read docs/api-design.md before public API changes. Prefer concrete types, native Option/Result, small consumer-owned interfaces, stable local error codes, explicit lifecycle and costs. Do not invent shared types or runtime imports from conceptual registry edges. Run tools/check_imports.py and review the API checklist. Preserve seeds and negative cases; approval remains human-owned.
+## Progressive reading (do NOT bulk-read `docs/` or all contracts)
+- **Orient first:** inspect only the target module and run `drift recall query` (if DRIFT is active).
+- **Public API change:** read `docs/api-design.md` and `docs/modules/<mod>.md`.
+- **Memory (`-gc none`) or concurrency:** read `docs/ownership-lifetime.md`.
+- **Behaviour change on covered code:** read only `.drift/contracts/base-<mod>.toml` and follow the DRIFT skill.
+
+## Hard invariants
+- **Acyclic & zero-dep:** never add external dependencies or production `drift_v` imports (`make check-imports`).
+- **Fail-closed:** zero values (`Struct{}`, `.unset`) and missing bounds/policies must fail explicitly.
+- **Manual-memory safety (`-gc none`):** owned heap types expose idempotent `destroy()`; release `IError` via `errors.destroy_error(err)`; avoid allocating closures; set `V_C_ERROR_BUG_REPORT_DISABLED=1`.
+- **Honest evidence & human ownership:** never weaken checks/oracles, fabricate receipts, or run `drift approve` / edit trust roots or workflows without explicit owner approval.
+- **PR hygiene:** update `CHANGELOG.md` under `## [Unreleased]` for code/build/contract PRs (or apply `skip-changelog`). On green code PRs, consider a [Countergreen](https://github.com/rad-ox/countergreen) test-adequacy check before merge.
+
+## Verification commands
+- Targeted: `make check-imports`, `make check-docs`, `make fmt`, `make vet`, `make test`, `make lsan`, `make tsan`, `make lint`
+- Full gate: `make check` (includes `drift-check`, `drift-gate` with mutants, and `bridge-provenance`)

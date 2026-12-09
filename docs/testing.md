@@ -1,4 +1,4 @@
-# Verification Strategy — `rad-ox/types`
+# Verification Strategy — `radoxv/base`
 
 Verification separates fast native tests, `-gc none` sanitizer leak checks, static policy linting, import-DAG auditing, and owner-controlled DRIFT gates.
 
@@ -6,11 +6,12 @@ Verification separates fast native tests, `-gc none` sanitizer leak checks, stat
 
 | Command | Scope | Pass criterion |
 |---|---|---|
-| `make check-imports` (`python3 tools/check_imports.py`) | All production `.v` files under `types/` and `examples/` | 0 import cycles, 0 `drift_v` production imports, only internal DAG + `vlib` |
-| `make fmt` | `types/` and `examples/` | 0 formatting diffs (`v fmt -verify`) |
-| `make vet` | `types/` and `examples/` | 0 diagnostics (empty stdout/stderr) |
-| `make test` (`python3 tools/test.py`) | Every `types/**/*_test.v` + `examples/**/main.v` (GC default) | All unit, boundary, negative, model, and law tests pass; examples exit 0 |
-| `make lsan` | Every `types/**/*_test.v` compiled directly with `-nocache -gc none -cc gcc -cflags '-O0 -fsanitize=address,leak,undefined'` | **0 leaks** (`LSAN_OPTIONS=exitcode=23`), 0 ASan/UBSan findings |
+| `make check-imports` (`python3 tools/check_imports.py`) | `base.v` and production `.v` files across the eight submodules and `examples/` | 0 import cycles, 0 `drift_v` production imports, only internal DAG + `vlib` |
+| `make fmt` | `base.v`, all eight submodule directories, and `examples/` | 0 formatting diffs (`v fmt -verify`) |
+| `make vet` | `base.v`, all eight submodule directories, and `examples/` | 0 diagnostics (empty stdout/stderr) |
+| `make test` (`python3 tools/test.py`) | Native `*_test.v` files across all submodules + `examples/**/main.v` (GC default) | All unit, boundary, negative, model, and law tests pass; examples exit 0 |
+| `make lsan` | Every `*_test.v` and `examples/*/main.v` compiled directly with `-nocache -gc none -cc gcc -cflags '-O0 -fsanitize=address,leak,undefined'` | **0 leaks** (`LSAN_OPTIONS=exitcode=23`), 0 ASan/UBSan findings |
+| `make tsan` | Concurrent test suites (`resources`, `context`, `config`, `clock`) compiled with `-nocache -gc none -cc gcc -cflags '-O0 -fsanitize=thread'` | 0 ThreadSanitizer data-race findings (`TSAN_OPTIONS=halt_on_error=1`) |
 | `make lint` | `vlint check-config` + `vlint --config vlint.toml .` (`gc_none = true`, `v_version = "0.5.3"`) | 0 errors (and target 0 warnings) |
 | `make drift-check` | `.drift/` config, profile, and 8 module contracts | `drift check .drift` passes with 0 findings |
 
@@ -28,6 +29,6 @@ Every module ships both focused unit/boundary/negative tests (`<module>_test.v`)
 ## Claim Boundaries
 
 - Native unit/property tests with fixed seeds are fast falsification, not exhaustive proof.
-- Observed timing maxima/p99 in `types.realtime` tests are **not** WCET guarantees.
+- Observed timing maxima/p99 in `base.realtime` tests are **not** WCET guarantees.
 - Ordinary CI is not the protected DRIFT release gate; see `docs/governance.md` and `docs/evidence.md`.
 

@@ -1,10 +1,10 @@
 module realtime
 
 import time
-import types.clock
-import types.context
-import types.errors
-import types.resources
+import base.clock
+import base.context
+import base.errors
+import base.resources
 
 struct SteppingClock {
 mut:
@@ -812,4 +812,109 @@ fn test_workload_owned_error_and_sentinel_teardown() {
 	}
 	assert budget.used() == 0
 	assert budget.active_leases() == 0
+}
+
+struct MeasureState {
+mut:
+	mc   &clock.ManualClock = unsafe { nil }
+	sum  int
+	fail bool
+}
+
+fn stateful_step_workload(iter int, user_data voidptr) ! {
+	mut st := unsafe { &MeasureState(user_data) }
+	if st.fail {
+		return errors.new(8099, 'stateful failure')
+	}
+	st.sum += iter + 1
+	st.mc.advance(time.Duration(15))!
+}
+
+fn test_measure_with_data_and_budget() {
+	mut prof := new_profile('x86_64', 'linux', .gc_none, .soft_deadline) or {
+		unsafe { err.free() }
+		assert false
+		return
+	}
+	defer {
+		prof.destroy()
+	}
+	wall := clock.new_timestamp(1700000000, 0, 0, .utc_z, 0, .manual) or {
+		unsafe { err.free() }
+		assert false
+		return
+	}
+	mut mc := clock.new_manual_clock(wall, u64(500)) or {
+		unsafe { err.free() }
+		assert false
+		return
+	}
+	defer {
+		mc.destroy()
+	}
+	src := mc.monotonic_source() or {
+		unsafe { err.free() }
+		assert false
+		return
+	}
+	opts := MeasureOptions{
+		iterations:        3
+		warmup_iterations: 1
+		deadline_budget:   time.Duration(20)
+		profile:           prof
+	}
+
+	// Reject nil workload
+	if _ := measure_with_data(opts, src, unsafe { nil }, unsafe { nil }) {
+		assert false
+	} else {
+		assert errors.code_of(err) == err_invalid_options
+		unsafe { err.free() }
+	}
+
+	per_sample := u64(sizeof(TimingSample)) + u64(sizeof(u64))
+	exact_bytes := u64(3) * per_sample
+	mut budget := resources.new_budget(resources.BudgetOptions{
+		limits:            resources.Limits{
+			soft: resources.finite_limit(exact_bytes)
+			hard: resources.finite_limit(exact_bytes)
+		}
+		max_active_leases: 2
+	}) or {
+		unsafe { err.free() }
+		assert false
+		return
+	}
+	defer {
+		budget.destroy()
+	}
+
+	mut st := MeasureState{
+		mc: &mc
+	}
+	mut rep := measure_with_budget_and_data(opts, src, mut budget, voidptr(&st), stateful_step_workload) or {
+		unsafe { err.free() }
+		assert false
+		return
+	}
+	// warmup (iter 0 => +1) + 3 measured (iter 0,1,2 => +1+2+3) = 7
+	assert st.sum == 7
+	assert rep.sample_count() == 3
+	assert rep.min_ns() == 15
+	assert rep.max_ns() == 15
+	assert rep.miss_count() == 0
+	assert !rep.is_wcet_certified()
+	assert budget.used() == exact_bytes
+	rep.destroy()
+	assert budget.used() == 0
+
+	// Failing stateful workload releases budget lease cleanly with 0 leaks.
+	st.fail = true
+	if _ := measure_with_budget_and_data(opts, src, mut budget, voidptr(&st), stateful_step_workload) {
+		assert false
+	} else {
+		assert errors.code_of(err) == err_workload_failed
+		unsafe { err.free() }
+	}
+	assert budget.used() == 0
 }

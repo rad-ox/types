@@ -2,9 +2,9 @@ module main
 
 import drift_v
 import os
-import types.config
-import types.context as tctx
-import types.errors
+import base.config
+import base.context as tctx
+import base.errors
 import x.json2
 
 fn observe_case(mut ctx drift_v.DriftContext, case_id string, obs_map map[string]json2.Any) ! {
@@ -32,7 +32,7 @@ fn run_config_case(mut ctx drift_v.DriftContext, case_id string) ! {
 			file_val := ctx.when_str(case_id, 'input')!
 			env_val := ctx.when_str(case_id, 'text_arg')!
 			env_first := (ctx.when_any(case_id, 'flag')!).bool()
-			tmp_path := os.join_path(os.temp_dir(), 'types_config_drift_${os.getpid()}_${case_id}.cfg')
+			tmp_path := os.join_path(os.temp_dir(), 'base_config_drift_${os.getpid()}_${case_id}.cfg')
 			os.write_file(tmp_path, 'port = ${file_val}\n')!
 			defer {
 				os.rm(tmp_path) or {}
@@ -259,7 +259,7 @@ fn run_config_case(mut ctx drift_v.DriftContext, case_id string) ! {
 		'watcher_failed_reload' {
 			init_port := ctx.when_int(case_id, 'int_arg')!
 			bad_val := ctx.when_str(case_id, 'input')!
-			tmp_path := os.join_path(os.temp_dir(), 'types_config_drift_${os.getpid()}_${case_id}.cfg')
+			tmp_path := os.join_path(os.temp_dir(), 'base_config_drift_${os.getpid()}_${case_id}.cfg')
 			os.write_file(tmp_path, 'port = ${init_port}\n')!
 			defer {
 				os.rm(tmp_path) or {}
@@ -315,7 +315,7 @@ fn run_config_case(mut ctx drift_v.DriftContext, case_id string) ! {
 		}
 		'watcher_reload_canceled' {
 			init_port := ctx.when_int(case_id, 'int_arg')!
-			tmp_path := os.join_path(os.temp_dir(), 'types_config_drift_${os.getpid()}_${case_id}.cfg')
+			tmp_path := os.join_path(os.temp_dir(), 'base_config_drift_${os.getpid()}_${case_id}.cfg')
 			os.write_file(tmp_path, 'port = ${init_port}\n')!
 			defer {
 				os.rm(tmp_path) or {}
@@ -376,13 +376,75 @@ fn run_config_case(mut ctx drift_v.DriftContext, case_id string) ! {
 				'int_secondary': json2.Any(ver)
 			})!
 		}
+		'field_helpers_load' {
+			port_str := ctx.when_str(case_id, 'input')!
+			secret_val := ctx.when_str(case_id, 'text_arg')!
+			repl := ctx.when_str(case_id, 'policy_replacement')!
+			schema := config.Schema{
+				fields:         [
+					config.int_range_field('port', 1, 65535, true),
+					config.secret_string_field('api_token', true),
+				]
+				max_violations: 8
+			}
+			mem := config.MemorySource{
+				source_name: 'mem'
+				pairs:       [
+					config.EntryView{
+						key:       'port'
+						raw_value: port_str
+					},
+					config.EntryView{
+						key:       'api_token'
+						raw_value: secret_val
+					},
+				]
+			}
+			mut snap := config.load_snapshot([config.SourceSpec(mem)], schema, config.LoadOptions{
+				max_entries: 8
+			})!
+			defer {
+				snap.destroy()
+			}
+			port := snap.get_int('port')!
+			redacted := snap.format_redacted(repl)!
+			defer {
+				unsafe { redacted.free() }
+			}
+			observe_case(mut ctx, case_id, {
+				'ok':             json2.Any(true)
+				'error_code':     json2.Any('')
+				'int_output':     json2.Any(port)
+				'bool_output':    json2.Any(redacted.contains(secret_val))
+				'bool_secondary': json2.Any(redacted.contains(repl))
+			})!
+		}
+		'int_range_field_inverted' {
+			min_v := ctx.when_int(case_id, 'int_input')!
+			max_v := ctx.when_int(case_id, 'int_arg')!
+			schema := config.Schema{
+				fields:         [config.int_range_field('port', min_v, max_v, true)]
+				max_violations: 4
+			}
+			mut ok := true
+			mut err_code := ''
+			schema.validate() or {
+				ok = false
+				err_code = '${errors.code_of(err)}'
+				errors.destroy_error(err)
+			}
+			observe_case(mut ctx, case_id, {
+				'ok':         json2.Any(ok)
+				'error_code': json2.Any(err_code)
+			})!
+		}
 		else {
 			return error('unsupported operation: ${op}')
 		}
 	}
 }
 
-fn test_types_config_contract() {
+fn test_base_config_contract() {
 	cases := [
 		'explicit-source-precedence-and-provenance',
 		'reversed-source-precedence-flips-winner',
@@ -392,10 +454,12 @@ fn test_types_config_contract() {
 		'sensitive-key-redacted-with-explicit-policy',
 		'watcher-preserves-last-valid-snapshot-and-provenance-on-failed-reload',
 		'watcher-reload-propagates-context-canceled',
+		'field-spec-helpers-enforce-bounds-and-redaction',
+		'int-range-field-helper-rejects-inverted-bounds',
 	]
 	drift_v.run_drift_case(drift_v.RunOptions{
-		contract: 'types-config'
-		test:     'drift_tests.types_config_drift_test#test_types_config_contract'
+		contract: 'base-config'
+		test:     'drift_tests.base_config_drift_test#test_base_config_contract'
 		cases:    cases
 	}, fn (mut ctx drift_v.DriftContext) ! {
 		for case_id in ctx.cases {

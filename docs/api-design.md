@@ -1,7 +1,7 @@
-# API Design Guidelines — `rad-ox/types`
+# API Design Guidelines — `radoxv/base`
 
-Concise design rules and review checklist for public APIs in `rad-ox/types`.
-Approved behavioural guarantees live in `.drift/contracts/types-*.toml`; this
+Concise design rules and review checklist for public APIs in `radoxv/base`.
+Approved behavioural guarantees live in `.drift/contracts/base-*.toml`; this
 document defines conventions for evolving the library consistently.
 
 ## 1. Core Principles
@@ -52,7 +52,7 @@ types. Avoid generic filler suffixes (`Manager`, `Helper`, `Service`, `Base`,
 - Use `?T` for ordinary absence (e.g., missing lookup key) and `!T` for failure
   conditions. Do not conflate I/O or validation failures with "not found".
 - Define stable local integer error codes (`err_*`) and semantic categories
-  (`types.errors.Code`). Tests and DRIFT contracts assert on stable codes rather
+  (`base.errors.Code`). Tests and DRIFT contracts assert on stable codes rather
   than fragile diagnostic prose.
 - Redact secrets only through an explicit caller-provided policy or replacement
   string — never hard-code redaction literals.

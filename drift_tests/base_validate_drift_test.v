@@ -1,8 +1,8 @@
 module main
 
 import drift_v
-import types.errors
-import types.validate
+import base.errors
+import base.validate
 import x.json2
 
 struct CrossOrderPair {
@@ -13,6 +13,21 @@ struct CrossOrderPair {
 fn check_cross_order(p CrossOrderPair, mut vc validate.ValidationContext) ! {
 	if p.min_val > p.max_val {
 		vc.add_violation('range', validate.err_validation_failed, 'min exceeds max')!
+	}
+}
+
+fn check_job_ctx(p CrossOrderPair, mut vc validate.ValidationContext) ! {
+	vc.enter('job')!
+	defer {
+		vc.leave()
+	}
+	vc.step()!
+	if p.min_val <= 0 {
+		vc.add_violation('samples', validate.err_validation_failed, 'samples must be positive')!
+	}
+	vc.step()!
+	if p.max_val <= 0 {
+		vc.add_violation('bytes', validate.err_validation_failed, 'bytes must be positive')!
 	}
 }
 
@@ -157,6 +172,48 @@ fn run_validate_case(mut ctx drift_v.DriftContext, case_id string) ! {
 			}
 			rep.destroy()
 		}
+		'run_with_context' {
+			lim := int(ctx.when_int(case_id, 'int_limit')!)
+			v1 := ctx.when_int(case_id, 'int_input')!
+			v2 := ctx.when_int(case_id, 'int_arg')!
+			pair := CrossOrderPair{
+				min_val: v1
+				max_val: v2
+			}
+			mut rep := validate.run_with_context[CrossOrderPair](pair, validate.ValidationLimits{
+				max_violations: lim
+				max_steps:      lim
+				max_depth:      lim
+			}, check_job_ctx)!
+			int_out = i64(rep.len())
+			bool_out = rep.is_valid()
+			items_out = []json2.Any{cap: rep.len()}
+			for i in 0 .. rep.len() {
+				if v := rep.at(i) {
+					items_out << json2.Any(v.path.clone())
+				}
+			}
+			rep.destroy()
+		}
+		'run_with_context_nil' {
+			lim := int(ctx.when_int(case_id, 'int_limit')!)
+			pair := CrossOrderPair{
+				min_val: 1
+				max_val: 2
+			}
+			if mut rep := validate.run_with_context[CrossOrderPair](pair, validate.ValidationLimits{
+				max_violations: lim
+				max_steps:      lim
+				max_depth:      lim
+			}, unsafe { nil })
+			{
+				rep.destroy()
+			} else {
+				ok = false
+				err_code = '${errors.code_of(err)}'
+				errors.destroy_error(err)
+			}
+		}
 		else {
 			return error('unsupported operation: ${op}')
 		}
@@ -184,7 +241,7 @@ fn run_validate_case(mut ctx drift_v.DriftContext, case_id string) ! {
 	}
 }
 
-fn test_types_validate_contract() ! {
+fn test_base_validate_contract() ! {
 	cases := [
 		'report-rejects-zero-limit',
 		'report-zero-value-fails-closed',
@@ -193,10 +250,12 @@ fn test_types_validate_contract() ! {
 		'context-enforces-step-budget',
 		'context-enforces-depth-limit-and-rejects-dot',
 		'cross-field-reports-violation-without-mutating-input',
+		'run-with-context-collects-violations-without-mutating-input',
+		'run-with-context-rejects-nil-check-fn',
 	]
 	outcome := drift_v.run_drift_case(drift_v.RunOptions{
-		contract: 'types-validate'
-		test:     'drift_tests.types_validate_drift_test#test_types_validate_contract'
+		contract: 'base-validate'
+		test:     'drift_tests.base_validate_drift_test#test_base_validate_contract'
 		cases:    cases
 	}, fn (mut ctx drift_v.DriftContext) ! {
 		for cid in ctx.cases {

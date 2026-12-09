@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Optional curated rad-ox/types mutation probe (manual review only, not a release gate)."""
+"""Optional curated radoxv/base mutation probe (manual review only, not a release gate)."""
 import argparse
 import json
 import os
@@ -10,8 +10,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MUTANTS = {
-    'positive_allows_zero': ('types.v', 'if value <= 0 {', 'if value < 0 {'),
-    'range_includes_upper': ('types.v', 'return r.lo <= value && value < r.hi', 'return r.lo <= value && value <= r.hi'),
+    'positive_allows_zero': ('types/types.v', 'if value <= 0 {', 'if value < 0 {'),
+    'range_includes_upper': ('types/types.v', 'return r.lo <= value && value < r.hi', 'return r.lo <= value && value <= r.hi'),
     'deadline_overrun_off_by_one': ('realtime/realtime.v', 'return now.nanos() > d.tgt_ns', 'return now.nanos() >= d.tgt_ns'),
 }
 
@@ -36,9 +36,9 @@ def main():
     (ROOT / '.drift-work').mkdir(exist_ok=True)
     result_dir = Path(tempfile.mkdtemp(prefix='mutation.', dir=ROOT / '.drift-work'))
     results = []
-    copy_items = ['v.mod', 'types.v', 'types_test.v', 'types_laws_test.v', 'errors', 'validate', 'resources', 'context', 'clock', 'config', 'realtime', 'examples', 'tools']
+    copy_items = ['v.mod', 'base.v', 'types', 'errors', 'validate', 'resources', 'context', 'clock', 'config', 'realtime', 'examples', 'tools']
     with tempfile.TemporaryDirectory() as tmp:
-        target = Path(tmp) / 'types'
+        target = Path(tmp) / 'base'
         target.mkdir()
         for item in copy_items:
             src = ROOT / item

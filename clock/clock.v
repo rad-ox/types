@@ -6,8 +6,8 @@ module clock
 import sync
 import sync.stdatomic
 import time
-import types.context
-import types.errors
+import base.context
+import base.errors
 
 // Local stable error codes for module clock (6000..6099).
 // Context cancellation and deadline expiration propagate context.err_canceled (5001)

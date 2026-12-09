@@ -4,10 +4,10 @@
 module realtime
 
 import time
-import types.clock
-import types.context
-import types.errors
-import types.resources
+import base.clock
+import base.context
+import base.errors
+import base.resources
 
 // Local stable error codes for module realtime (8000..8099).
 pub const err_invalid_profile = 8001
@@ -444,6 +444,10 @@ pub fn summarize_samples(profile ExecutionProfile, domain ClockDomain, budget_ns
 		misses)
 }
 
+// WorkloadFn executes one iteration of a measured workload receiving caller-owned user_data
+// without closure heap allocations under -gc none.
+pub type WorkloadFn = fn (int, voidptr) !
+
 // measure runs warmup_iterations (unrecorded) followed by iterations recorded executions
 // of workload against src (deriving ClockDomain automatically from src.domain_id()).
 // Works with both clock.MonotonicClock.monotonic_source() and clock.ManualClock.monotonic_source().
@@ -456,23 +460,24 @@ pub fn measure(opts MeasureOptions, src context.MonotonicClockRef, workload fn (
 	return run_measurement(opts, src, workload)
 }
 
-// measure_with_budget checks and reserves the exact sample + scratch byte cost
-// (iterations * (sizeof(TimingSample) + sizeof(u64))) from budget before allocating storage.
-// Retains the sample storage lease inside the returned TimingReport (released on report.destroy());
-// releases the full lease immediately on any error before returning.
-pub fn measure_with_budget(opts MeasureOptions, src context.MonotonicClockRef, mut budget resources.Budget, workload fn (int) !) !TimingReport {
+// measure_with_data is equivalent to measure() while threading caller-supplied user_data
+// into workload(iter, user_data) with 0 closure heap allocations under -gc none.
+pub fn measure_with_data(opts MeasureOptions, src context.MonotonicClockRef, user_data voidptr, workload WorkloadFn) !TimingReport {
 	opts.validate()!
 	if !src.is_valid() || workload == unsafe { nil } {
 		return errors.new_literal(err_invalid_options, .invalid_input, 'invalid clock source or nil workload')
 	}
+	return run_measurement_with_data(opts, src, user_data, workload)
+}
+
+fn reserve_measurement_lease(opts MeasureOptions, mut budget resources.Budget) !resources.Lease {
 	per_sample := u64(sizeof(TimingSample)) + u64(sizeof(u64))
 	n := u64(opts.iterations)
 	if per_sample > 0 && n > max_u64 / per_sample {
 		return errors.new_literal(err_overflow, .invalid_input, 'sample byte budget overflow')
 	}
 	total_bytes := n * per_sample
-
-	mut lease := budget.acquire(total_bytes) or {
+	return budget.acquire(total_bytes) or {
 		code := errors.code_of(err)
 		unsafe { err.free() }
 		if code == resources.err_overflow {
@@ -483,6 +488,18 @@ pub fn measure_with_budget(opts MeasureOptions, src context.MonotonicClockRef, m
 		}
 		return errors.new_literal(err_budget_exceeded, .limit_exceeded, 'sample memory budget exceeded')
 	}
+}
+
+// measure_with_budget checks and reserves the exact sample + scratch byte cost
+// (iterations * (sizeof(TimingSample) + sizeof(u64))) from budget before allocating storage.
+// Retains the sample storage lease inside the returned TimingReport (released on report.destroy());
+// releases the full lease immediately on any error before returning.
+pub fn measure_with_budget(opts MeasureOptions, src context.MonotonicClockRef, mut budget resources.Budget, workload fn (int) !) !TimingReport {
+	opts.validate()!
+	if !src.is_valid() || workload == unsafe { nil } {
+		return errors.new_literal(err_invalid_options, .invalid_input, 'invalid clock source or nil workload')
+	}
+	mut lease := reserve_measurement_lease(opts, mut budget)!
 	mut committed := false
 	defer {
 		if !committed {
@@ -492,6 +509,89 @@ pub fn measure_with_budget(opts MeasureOptions, src context.MonotonicClockRef, m
 
 	mut rep := run_measurement(opts, src, workload)!
 	rep.mem_lease = lease
+	committed = true
+	return rep
+}
+
+// measure_with_budget_and_data combines measure_with_budget() with caller-owned user_data
+// passed to workload(iter, user_data) at 0 closure heap allocations under -gc none.
+pub fn measure_with_budget_and_data(opts MeasureOptions, src context.MonotonicClockRef, mut budget resources.Budget, user_data voidptr, workload WorkloadFn) !TimingReport {
+	opts.validate()!
+	if !src.is_valid() || workload == unsafe { nil } {
+		return errors.new_literal(err_invalid_options, .invalid_input, 'invalid clock source or nil workload')
+	}
+	mut lease := reserve_measurement_lease(opts, mut budget)!
+	mut committed := false
+	defer {
+		if !committed {
+			lease.close()
+		}
+	}
+
+	mut rep := run_measurement_with_data(opts, src, user_data, workload)!
+	rep.mem_lease = lease
+	committed = true
+	return rep
+}
+
+fn run_measurement_with_data(opts MeasureOptions, src context.MonotonicClockRef, user_data voidptr, workload WorkloadFn) !TimingReport {
+	domain := if src.domain_id() == 0 {
+		ClockDomain.monotonic_local
+	} else {
+		ClockDomain.monotonic_manual
+	}
+	for w in 0 .. opts.warmup_iterations {
+		workload(w, user_data) or {
+			if err == error_sentinel {
+				return errors.new_literal(err_workload_failed, .internal, 'warmup workload failed')
+			}
+			errors.destroy_error_payload(err)
+			unsafe { err.free() }
+			return errors.new_literal(err_workload_failed, .internal, 'warmup workload failed')
+		}
+	}
+	mut samples := []TimingSample{cap: opts.iterations}
+	mut sorted := []u64{cap: opts.iterations}
+	mut committed := false
+	defer {
+		if !committed {
+			if samples.cap > 0 {
+				unsafe { samples.free() }
+			}
+			if sorted.cap > 0 {
+				unsafe { sorted.free() }
+			}
+		}
+	}
+	budget_ns := u64(opts.deadline_budget)
+	mut misses := 0
+	for i in 0 .. opts.iterations {
+		t0 := src.now_ns()
+		workload(i, user_data) or {
+			if err == error_sentinel {
+				return errors.new_literal(err_workload_failed, .internal, 'workload failed')
+			}
+			errors.destroy_error_payload(err)
+			unsafe { err.free() }
+			return errors.new_literal(err_workload_failed, .internal, 'workload failed')
+		}
+		t1 := src.now_ns()
+		elapsed := if t1 >= t0 { t1 - t0 } else { u64(0) }
+		missed := elapsed > budget_ns
+		if missed {
+			misses++
+		}
+		overrun := if missed { elapsed - budget_ns } else { u64(0) }
+		samples << TimingSample{
+			iteration:  i
+			elapsed_ns: elapsed
+			missed:     missed
+			overrun_ns: overrun
+		}
+		sorted << elapsed
+	}
+	rep := build_report_from_buffers(opts.profile, domain, budget_ns, mut samples, mut sorted,
+		misses)!
 	committed = true
 	return rep
 }

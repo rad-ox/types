@@ -1,12 +1,12 @@
 drift = "0.3"
-id = "types-clock"
-intent = "Verify civil vs domain-tagged monotonic separation, non-regressing ManualClock, and strict offset+precision-preserving RFC3339 round-trip with epoch verification in types.clock."
+id = "base-clock"
+intent = "Verify civil vs domain-tagged monotonic separation, non-regressing ManualClock, and strict offset+precision-preserving RFC3339 round-trip with epoch verification in base.clock."
 
 [use]
 profile = "types-api@1"
 
 [scope]
-surface = "types.clock"
+surface = "base.clock"
 writes = []
 reads = ["OS_WALL_CLOCK", "OS_MONOTONIC_CLOCK"]
 indirect = "none"
@@ -85,7 +85,7 @@ then.ok = false
 then.error_code = "5001"
 
 [approval]
-behavior_ref = "dr2b:bc835ec49505"
-assurance_ref = "dr2a:c1766c16a6b1"
+behavior_ref = "dr2b:bf90c3cf19ba"
+assurance_ref = "dr2a:47ea2b267336"
 by = "Lukasz Radkiewicz"
-at = 2026-12-08T18:56:49Z
+at = 2026-12-09T10:11:35Z

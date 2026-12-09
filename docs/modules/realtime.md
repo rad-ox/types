@@ -1,8 +1,8 @@
-# Module `types.realtime` (P2 — Layer 3)
+# Module `base.realtime` (P2 — Layer 3)
 
-- **Import:** `import types.realtime`
+- **Import:** `import base.realtime`
 - **Directory:** `realtime/` (`module realtime`)
-- **Runtime imports:** `types.errors`, `types.clock`, `types.context`, `types.resources`, `time` (vlib). **Zero dependency on `bench`.**
+- **Runtime imports:** `base.errors`, `base.clock`, `base.context`, `base.resources`, `time` (vlib). **Zero dependency on `bench`.**
 - **Canonical owner of:** `MemoryMode`, `SchedulingClass`, `ClockDomain`, `ExecutionProfile`, `Deadline`, `MeasureOptions`, `TimingSample`, `TimingReport`, `measure`, `measure_with_budget`, `summarize_samples`.
 
 Provides explicit execution profiles, domain-checked local monotonic deadlines, and bounded observed timing reports. **Observed p99 and max are NEVER WCET certification** (`TimingReport.is_wcet_certified()` unconditionally returns `false`); real target HIL validation is required before making hard real-time claims.
@@ -38,8 +38,8 @@ Provides explicit execution profiles, domain-checked local monotonic deadlines, 
   - `is_wcet_certified() bool` (**always `false`**)
   - `domain()`, `profile_target()`, `budget_ns()`, `sample_count()`, `miss_count()`, `min_ns()`, `p50_ns()`, `p95_ns()`, `p99_ns()`, `max_ns()`, `jitter_ns()` (`max_ns - min_ns`), `sample_at(i) ?TimingSample`, `destroy()` (frees cloned profile, samples, and releases any retained `resources.Lease`!).
 - `summarize_samples(profile, domain, budget_ns, durations_ns) !TimingReport` — pure deterministic nearest-rank quantile reducer; clones `profile` on success; does not mutate `durations_ns`.
-- `measure(opts, src context.MonotonicClockRef, workload fn (int) !) !TimingReport` — works identically with `clock.MonotonicClock.monotonic_source()` and `clock.ManualClock.monotonic_source()`.
-- `measure_with_budget(opts, src context.MonotonicClockRef, mut budget resources.Budget, workload fn (int) !) !TimingReport` — reserves checked actual byte cost `iterations * (sizeof(TimingSample) + sizeof(u64))` and retains the `resources.Lease` inside `TimingReport` until `TimingReport.destroy()` (releasing immediately on error).
+- `measure(opts, src context.MonotonicClockRef, workload fn (int) !) !TimingReport` & `measure_with_data(opts, src, user_data voidptr, workload WorkloadFn) !TimingReport` — works identically with `clock.MonotonicClock.monotonic_source()` and `clock.ManualClock.monotonic_source()` (`measure_with_data` threads caller state with 0 closure allocations under `-gc none`).
+- `measure_with_budget(opts, src context.MonotonicClockRef, mut budget resources.Budget, workload fn (int) !) !TimingReport` & `measure_with_budget_and_data(opts, src, mut budget, user_data voidptr, workload WorkloadFn) !TimingReport` — reserves checked actual byte cost `iterations * (sizeof(TimingSample) + sizeof(u64))` and retains the `resources.Lease` inside `TimingReport` until `TimingReport.destroy()` (releasing immediately on error).
 
 ## Architectural Boundary with `bench`
-`types.realtime` has **0 import of `bench`**. Downstream benchmarking tools import `types.realtime` and consume `TimingReport` to emit reports or DRIFT measurement bundles.
+`base.realtime` has **0 import of `bench`**. Downstream benchmarking tools import `base.realtime` and consume `TimingReport` to emit reports or DRIFT measurement bundles.

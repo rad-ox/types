@@ -62,5 +62,20 @@ jobs:
         run: make ext-probe
       - name: ASan/LSan/UBSan leak-free verification under -gc none
         run: make lsan
+      - name: ThreadSanitizer data-race verification under -gc none
+        run: make tsan
+      - name: Static policy check (vlint 0.2.0 pinned SHA-256)
+        shell: bash
+        run: |
+          set -euo pipefail
+          vlint_ver="0.2.0"
+          vlint_sha="ce5244f842b816ae44cba91bc0da9f913a5fe01c3f1cabd451c9be57bef7149"
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          curl -fsSL -o "$tmp/vlint.tar.gz" \
+            "https://github.com/rad-ox/vlint/releases/download/v${vlint_ver}/vlint-${vlint_ver}-linux-x64.tar.gz"
+          echo "${vlint_sha}  $tmp/vlint.tar.gz" | sha256sum -c -
+          tar -xzf "$tmp/vlint.tar.gz" -C "$tmp"
+          VLINT="$tmp/vlint-${vlint_ver}-linux-x64/bin/vlint" make lint
       - name: Verify vendored DRIFT bridge provenance
         run: make bridge-provenance

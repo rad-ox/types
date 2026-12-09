@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local V import DAG and strict allow-list audit for rad-ox/types."""
+"""Local V import DAG and strict allow-list audit for radoxv/base."""
 import argparse
 import json
 import re
@@ -13,14 +13,15 @@ VMOD_NAME = re.compile(r"^\s*name:\s*'([^']+)'", re.M)
 
 # Strict per-module allowed runtime imports (internal DAG + audited vlib only).
 ALLOWED_RUNTIME_IMPORTS = {
-    'types': {'math'},
-    'types.errors': set(),
-    'types.validate': {'types', 'types.errors'},
-    'types.resources': {'types.errors', 'sync', 'sync.stdatomic'},
-    'types.context': {'types.errors', 'sync', 'time'},
-    'types.clock': {'types.errors', 'types.context', 'sync', 'sync.stdatomic', 'time'},
-    'types.config': {'types.errors', 'types.validate', 'types.context', 'os', 'sync', 'time'},
-    'types.realtime': {'types.errors', 'types.clock', 'types.context', 'types.resources', 'time'},
+    'base': set(),
+    'base.types': {'math'},
+    'base.errors': set(),
+    'base.validate': {'base.types', 'base.errors'},
+    'base.resources': {'base.errors', 'sync', 'sync.stdatomic'},
+    'base.context': {'base.errors', 'sync', 'time'},
+    'base.clock': {'base.errors', 'base.context', 'sync', 'sync.stdatomic', 'time'},
+    'base.config': {'base.errors', 'base.validate', 'base.context', 'os', 'sync', 'time'},
+    'base.realtime': {'base.errors', 'base.clock', 'base.context', 'base.resources', 'time'},
 }
 
 

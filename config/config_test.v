@@ -2,8 +2,8 @@ module config
 
 import os
 import time
-import types.context
-import types.errors
+import base.context
+import base.errors
 
 struct CustomSource {
 	src_name string
@@ -1089,4 +1089,78 @@ fn test_watcher_wait_change_polls_until_deadline_and_detects_update() {
 		assert err.code() == err_closed
 		unsafe { err.free() }
 	}
+}
+
+fn test_field_spec_helper_constructors() {
+	schema := Schema{
+		fields:         [
+			string_field('host', true, true),
+			secret_string_field('token', true),
+			int_field('workers', true),
+			int_range_field('port', 1, 65535, true),
+			bool_field('tls', true),
+		]
+		allow_unknown:  false
+		max_violations: 8
+	}
+	sources := [
+		SourceSpec(MemorySource{
+			source_name: 'mem'
+			pairs:       [
+				EntryView{
+					key:       'host'
+					raw_value: 'localhost'
+				},
+				EntryView{
+					key:       'token'
+					raw_value: 'top-secret'
+				},
+				EntryView{
+					key:       'workers'
+					raw_value: '4'
+				},
+				EntryView{
+					key:       'port'
+					raw_value: '8080'
+				},
+				EntryView{
+					key:       'tls'
+					raw_value: 'true'
+				},
+			]
+		}),
+	]
+	mut snap := load_snapshot(sources, schema, LoadOptions{ max_entries: 16 })!
+	assert snap.find_string('host') or { '' } == 'localhost'
+	assert snap.find_int('workers') or { 0 } == 4
+	assert snap.find_int('port') or { 0 } == 8080
+	assert snap.find_bool('tls') or { false } == true
+	red := snap.format_redacted('[MASKED]')!
+	assert !red.contains('top-secret')
+	assert red.contains('token=[MASKED]')
+	if red.len > 0 {
+		unsafe { red.free() }
+	}
+	snap.destroy()
+	unsafe {
+		schema.fields.free()
+		for sp in sources {
+			if sp is MemorySource {
+				sp.pairs.free()
+			}
+		}
+		sources.free()
+	}
+
+	bad_schema := Schema{
+		fields:         [int_range_field('port', 100, 10, true)]
+		max_violations: 4
+	}
+	if _ := bad_schema.validate() {
+		assert false
+	} else {
+		assert err.code() == err_invalid_schema
+		errors.destroy_error(err)
+	}
+	unsafe { bad_schema.fields.free() }
 }

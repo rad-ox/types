@@ -1,8 +1,8 @@
-# Module `types.clock` (P1 — Layer 2)
+# Module `base.clock` (P1 — Layer 2)
 
-- **Import:** `import types.clock`
+- **Import:** `import base.clock`
 - **Directory:** `clock/` (`module clock`)
-- **Runtime imports:** `types.errors`, `types.context`, `sync`, `time` (vlib).
+- **Runtime imports:** `base.errors`, `base.context`, `sync`, `time` (vlib).
 - **Canonical owner of:** `TimeSource`, `OffsetKind`, `Instant`, `Timestamp`, `SystemClock`, `MonotonicClock`, `ManualClock`, RFC3339 `parse`/`format`, context-aware `sleep`/`wait_until`.
 
 Strictly separates civil wall time (`Timestamp`) from domain-tagged monotonic ticks (`Instant`) and deterministic virtual time (`ManualClock`), with explicit timezone/source tagging and 0-leak RFC3339 offset and fractional-precision preservation.

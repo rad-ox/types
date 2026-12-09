@@ -417,3 +417,40 @@ fn test_error_group_lifecycle_and_overflow() {
 	g.destroy()
 	g.destroy()
 }
+
+fn test_format_safe_free_and_destroy_fields() {
+	mut keys := []string{cap: 1}
+	keys << 'token'
+	defer {
+		keys.clear()
+		unsafe { keys.free() }
+	}
+	policy := RedactionPolicy{
+		sensitive_keys: keys
+		replacement:    '[MASKED]'
+	}
+	mut fields := []Field{cap: 2}
+	fields << field('service', 'api')
+	fields << secret_field('api_token', policy) or {
+		unsafe { err.free() }
+		assert false
+		return
+	}
+	se := with_fields(2001, .invalid_input, 'bad auth', fields)
+	destroy_fields(mut fields)
+	destroy_fields(mut fields) // idempotent
+	assert fields.len == 0
+
+	s1 := format_safe(se)
+	destroy_error(se)
+	assert s1 == '[2001] bad auth (service=api, api_token=[MASKED])'
+	unsafe { s1.free() }
+
+	plain := error_with_code('plain failure', 2002)
+	s2 := format_safe(plain)
+	destroy_error(plain)
+	assert s2 == '[2002] plain failure'
+	unsafe { s2.free() }
+
+	assert format_safe(none) == ''
+}

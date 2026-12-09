@@ -714,3 +714,25 @@ fn test_validated() {
 		expect_err_code(err, err_validation_failed)
 	}
 }
+
+fn test_positive_int_checked_value() {
+	p := positive(7) or {
+		unsafe { err.free() }
+		assert false
+		return
+	}
+	v := p.checked_value() or {
+		unsafe { err.free() }
+		assert false
+		return
+	}
+	assert v == 7
+
+	z := PositiveInt{}
+	assert !z.is_valid()
+	if _ := z.checked_value() {
+		assert false
+	} else {
+		expect_err_code(err, err_validation_failed)
+	}
+}

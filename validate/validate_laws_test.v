@@ -1,6 +1,6 @@
 module validate
 
-import types.errors
+import base.errors
 
 struct SplitMix64 {
 mut:

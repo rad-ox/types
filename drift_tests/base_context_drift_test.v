@@ -2,9 +2,9 @@ module main
 
 import drift_v
 import time
-import types.clock
-import types.context as tctx
-import types.errors
+import base.clock
+import base.context as tctx
+import base.errors
 import x.json2
 
 fn inc_cancel_count(_ int, data voidptr) {
@@ -246,13 +246,64 @@ fn run_context_case(mut ctx drift_v.DriftContext, case_id string) ! {
 				'bool_output': json2.Any(reg.is_active())
 			})!
 		}
+		'with_timeout_bounded' {
+			parent_dl := u64(ctx.when_int(case_id, 'int_arg')!)
+			child_timeout := ctx.when_int(case_id, 'int_input')!
+			lim := int(ctx.when_int(case_id, 'int_limit')!)
+			wall := clock.new_timestamp(1700000000, 0, 0, .utc_z, 0, .manual)!
+			mut mc := clock.new_manual_clock(wall, u64(0))!
+			defer {
+				mc.destroy()
+			}
+			src := mc.monotonic_source()!
+			mut root := tctx.background_with_clock(src)!
+			defer {
+				root.destroy()
+			}
+			mut parent, mut p_cancel := tctx.with_deadline_bounded(mut root, parent_dl,
+				lim, lim)!
+			defer {
+				p_cancel.close()
+				parent.destroy()
+			}
+			mut child, mut c_cancel := tctx.with_timeout_bounded(mut parent, time.Duration(child_timeout),
+				lim, lim)!
+			defer {
+				c_cancel.close()
+				child.destroy()
+			}
+			eff := child.deadline_ns() or { u64(0) }
+			observe_case(mut ctx, case_id, {
+				'ok':         json2.Any(true)
+				'error_code': json2.Any('')
+				'int_output': json2.Any(i64(eff))
+			})!
+		}
+		'with_cancel_bounded' {
+			lim := int(ctx.when_int(case_id, 'int_limit')!)
+			mut root := tctx.background()
+			mut ok := true
+			mut err_code := ''
+			mut child, mut cancel := tctx.with_cancel_bounded(mut root, lim, lim) or {
+				ok = false
+				err_code = '${errors.code_of(err)}'
+				errors.destroy_error(err)
+				tctx.Context{}, tctx.Cancel{}
+			}
+			cancel.close()
+			child.destroy()
+			observe_case(mut ctx, case_id, {
+				'ok':         json2.Any(ok)
+				'error_code': json2.Any(err_code)
+			})!
+		}
 		else {
 			return error('unsupported operation: ${op}')
 		}
 	}
 }
 
-fn test_types_context_contract() {
+fn test_base_context_contract() {
 	cases := [
 		'zero-context-fails-closed',
 		'child-cannot-extend-parent-deadline',
@@ -262,10 +313,12 @@ fn test_types_context_contract() {
 		'cancel-propagates-and-is-idempotent',
 		'registration-close-prevents-callback',
 		'registration-reentrant-close-does-not-deadlock',
+		'with-timeout-bounded-clamps-to-parent',
+		'with-cancel-bounded-rejects-non-positive-bounds',
 	]
 	drift_v.run_drift_case(drift_v.RunOptions{
-		contract: 'types-context'
-		test:     'drift_tests.types_context_drift_test#test_types_context_contract'
+		contract: 'base-context'
+		test:     'drift_tests.base_context_drift_test#test_base_context_contract'
 		cases:    cases
 	}, fn (mut ctx drift_v.DriftContext) ! {
 		for case_id in ctx.cases {

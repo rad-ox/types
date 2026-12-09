@@ -2,9 +2,9 @@ module main
 
 import drift_v
 import time
-import types.clock
-import types.context as tctx
-import types.errors
+import base.clock
+import base.context as tctx
+import base.errors
 import x.json2
 
 fn observe_case(mut ctx drift_v.DriftContext, case_id string, obs_map map[string]json2.Any) ! {
@@ -165,7 +165,7 @@ fn run_clock_case(mut ctx drift_v.DriftContext, case_id string) ! {
 	}
 }
 
-fn test_types_clock_contract() {
+fn test_base_clock_contract() {
 	cases := [
 		'manual-clock-rejects-negative-advance-atomically',
 		'manual-clock-wall-jump-preserves-monotonic-independently',
@@ -176,8 +176,8 @@ fn test_types_clock_contract() {
 		'sleep-propagates-context-canceled-code',
 	]
 	drift_v.run_drift_case(drift_v.RunOptions{
-		contract: 'types-clock'
-		test:     'drift_tests.types_clock_drift_test#test_types_clock_contract'
+		contract: 'base-clock'
+		test:     'drift_tests.base_clock_drift_test#test_base_clock_contract'
 		cases:    cases
 	}, fn (mut ctx drift_v.DriftContext) ! {
 		for case_id in ctx.cases {

@@ -1,12 +1,12 @@
 drift = "0.3"
-id = "types-errors"
-intent = "Verify structured IError codes, semantic categories, explicit policy-driven secret redaction, multi-level causal preservation, and bounded ErrorGroup atomicity in types.errors."
+id = "base-errors"
+intent = "Verify structured IError codes, semantic categories, explicit policy-driven secret redaction, multi-level causal preservation, and bounded ErrorGroup atomicity in base.errors."
 
 [use]
 profile = "types-api@1"
 
 [scope]
-surface = "types.errors"
+surface = "base.errors"
 writes = []
 reads = []
 indirect = "none"
@@ -87,8 +87,18 @@ then.error_code = "2008"
 then.int_output = 2
 then.items = [2001, 2002]
 
+[cases.format-safe-handles-structured-and-plain-errors]
+at = ["unit"]
+when.operation = "format_safe_free"
+when.input = "api_token"
+when.policy_replacement = "[MASKED]"
+then.ok = true
+then.error_code = ""
+then.bool_output = true
+then.bool_secondary = true
+
 [approval]
-behavior_ref = "dr2b:898ae9ed03e2"
-assurance_ref = "dr2a:41ec10f8661b"
+behavior_ref = "dr2b:1b1083c56361"
+assurance_ref = "dr2a:b9945104e0db"
 by = "Lukasz Radkiewicz"
-at = 2026-12-08T18:56:49Z
+at = 2026-12-09T10:11:35Z

@@ -1,8 +1,8 @@
 module main
 
 import drift_v
-import types.errors
-import types.resources
+import base.errors
+import base.resources
 import x.json2
 
 fn decode_u64_samples(any_val json2.Any) ![]u64 {
@@ -181,7 +181,7 @@ fn run_resources_case(mut ctx drift_v.DriftContext, case_id string) ! {
 	}
 }
 
-fn test_types_resources_contract() ! {
+fn test_base_resources_contract() ! {
 	cases := [
 		'unset-limit-fails-closed',
 		'soft-exceeding-hard-rejected',
@@ -192,8 +192,8 @@ fn test_types_resources_contract() ! {
 		'lease-close-after-budget-close-returns-quota',
 	]
 	outcome := drift_v.run_drift_case(drift_v.RunOptions{
-		contract: 'types-resources'
-		test:     'drift_tests.types_resources_drift_test#test_types_resources_contract'
+		contract: 'base-resources'
+		test:     'drift_tests.base_resources_drift_test#test_base_resources_contract'
 		cases:    cases
 	}, fn (mut ctx drift_v.DriftContext) ! {
 		for cid in ctx.cases {

@@ -3,7 +3,7 @@ module main
 import drift_v
 import math
 import strconv
-import types
+import base.types
 import x.json2
 
 struct CoreTestTag {}
@@ -250,6 +250,32 @@ fn run_core_case(mut ctx drift_v.DriftContext, case_id string) ! {
 				unsafe { err.free() }
 			}
 		}
+		'positive_checked_value' {
+			n := ctx.when_int(case_id, 'int_input')!
+			if p := types.positive(n) {
+				if val := p.checked_value() {
+					int_out = val
+				} else {
+					ok = false
+					err_code = '${err.code()}'
+					unsafe { err.free() }
+				}
+			} else {
+				ok = false
+				err_code = '${err.code()}'
+				unsafe { err.free() }
+			}
+		}
+		'positive_checked_value_zero' {
+			p := types.PositiveInt{}
+			if val := p.checked_value() {
+				int_out = val
+			} else {
+				ok = false
+				err_code = '${err.code()}'
+				unsafe { err.free() }
+			}
+		}
 		else {
 			return error('unsupported operation: ${op}')
 		}
@@ -278,7 +304,7 @@ fn run_core_case(mut ctx drift_v.DriftContext, case_id string) ! {
 	}
 }
 
-fn test_types_core_contract() ! {
+fn test_base_types_contract() ! {
 	cases := [
 		'typed-id-valid',
 		'typed-id-empty-rejected',
@@ -295,10 +321,12 @@ fn test_types_core_contract() ! {
 		'bounded-nan-and-inf-rejected',
 		'bounded-zero-value-fails-closed',
 		'validated-zero-value-fails-closed',
+		'positive-checked-value-valid',
+		'positive-checked-value-zero-fails-closed',
 	]
 	outcome := drift_v.run_drift_case(drift_v.RunOptions{
-		contract: 'types-core'
-		test:     'drift_tests.types_core_drift_test#test_types_core_contract'
+		contract: 'base-types'
+		test:     'drift_tests.base_types_drift_test#test_base_types_contract'
 		cases:    cases
 	}, fn (mut ctx drift_v.DriftContext) ! {
 		for cid in ctx.cases {

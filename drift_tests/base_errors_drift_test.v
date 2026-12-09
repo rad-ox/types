@@ -1,7 +1,7 @@
 module main
 
 import drift_v
-import types.errors
+import base.errors
 import x.json2
 
 fn decode_int_samples(any_val json2.Any) ![]int {
@@ -135,6 +135,29 @@ fn run_errors_case(mut ctx drift_v.DriftContext, case_id string) ! {
 			}
 			g.destroy()
 		}
+		'format_safe_free' {
+			key := ctx.when_str(case_id, 'input')!
+			repl := ctx.when_str(case_id, 'policy_replacement')!
+			policy := errors.RedactionPolicy{
+				sensitive_keys: ['token']
+				replacement:    repl
+			}
+			mut fields := []errors.Field{cap: 1}
+			fields << errors.secret_field(key, policy)!
+			se := errors.with_fields(2001, .invalid_input, 'bad auth', fields)
+			errors.destroy_fields(mut fields)
+			s1 := errors.format_safe(se)
+			errors.destroy_error(se)
+			plain := error_with_code('plain failure', 2002)
+			s2 := errors.format_safe(plain)
+			errors.destroy_error(plain)
+			bool_out = s1.contains('[2001] bad auth') && s1.contains(repl) && fields.len == 0
+			bool_sec = s2 == '[2002] plain failure'
+			unsafe {
+				s1.free()
+				s2.free()
+			}
+		}
 		else {
 			return error('unsupported operation: ${op}')
 		}
@@ -166,7 +189,7 @@ fn run_errors_case(mut ctx drift_v.DriftContext, case_id string) ! {
 	}
 }
 
-fn test_types_errors_contract() ! {
+fn test_base_errors_contract() ! {
 	cases := [
 		'invalid-field-error',
 		'secret-field-uses-policy-replacement',
@@ -175,10 +198,11 @@ fn test_types_errors_contract() ! {
 		'wrap-three-levels-preserves-distinct-codes',
 		'group-rejects-non-positive-limit',
 		'group-overflow-preserves-state-and-order',
+		'format-safe-handles-structured-and-plain-errors',
 	]
 	outcome := drift_v.run_drift_case(drift_v.RunOptions{
-		contract: 'types-errors'
-		test:     'drift_tests.types_errors_drift_test#test_types_errors_contract'
+		contract: 'base-errors'
+		test:     'drift_tests.base_errors_drift_test#test_base_errors_contract'
 		cases:    cases
 	}, fn (mut ctx drift_v.DriftContext) ! {
 		for cid in ctx.cases {

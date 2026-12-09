@@ -6,9 +6,9 @@ module config
 import os
 import sync
 import time
-import types.context
-import types.errors
-import types.validate
+import base.context
+import base.errors
+import base.validate
 
 // Local stable error codes for module config (7000..7099).
 // Context cancellation and deadline expiration propagate context.err_canceled (5001)
@@ -575,6 +575,59 @@ pub:
 	has_max    bool
 	max_val    i64
 	non_empty  bool
+}
+
+// string_field constructs an explicit string FieldSpec (required and non_empty are explicit).
+pub fn string_field(key string, required bool, non_empty bool) FieldSpec {
+	return FieldSpec{
+		key:        key
+		value_type: .str_val
+		required:   required
+		non_empty:  non_empty
+	}
+}
+
+// secret_string_field constructs a sensitive non-empty string FieldSpec redacted by format_redacted().
+pub fn secret_string_field(key string, required bool) FieldSpec {
+	return FieldSpec{
+		key:        key
+		value_type: .str_val
+		required:   required
+		sensitive:  true
+		non_empty:  true
+	}
+}
+
+// int_field constructs an explicit integer FieldSpec without numeric range bounds.
+pub fn int_field(key string, required bool) FieldSpec {
+	return FieldSpec{
+		key:        key
+		value_type: .int_val
+		required:   required
+	}
+}
+
+// int_range_field constructs an explicit integer FieldSpec bounded by [min_val, max_val].
+// Inverted bounds (min_val > max_val) are rejected fail-closed by Schema.validate().
+pub fn int_range_field(key string, min_val i64, max_val i64, required bool) FieldSpec {
+	return FieldSpec{
+		key:        key
+		value_type: .int_val
+		required:   required
+		has_min:    true
+		min_val:    min_val
+		has_max:    true
+		max_val:    max_val
+	}
+}
+
+// bool_field constructs an explicit boolean FieldSpec.
+pub fn bool_field(key string, required bool) FieldSpec {
+	return FieldSpec{
+		key:        key
+		value_type: .bool_val
+		required:   required
+	}
 }
 
 // Schema declares the allowed/required configuration fields and strictness rules.

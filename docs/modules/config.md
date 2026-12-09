@@ -1,8 +1,8 @@
-# Module `types.config` (P2 — Layer 2)
+# Module `base.config` (P2 — Layer 2)
 
-- **Import:** `import types.config`
+- **Import:** `import base.config`
 - **Directory:** `config/` (`module config`)
-- **Runtime imports:** `types.errors`, `types.validate`, `types.context`, `os`, `sync`, `time` (vlib).
+- **Runtime imports:** `base.errors`, `base.validate`, `base.context`, `os`, `sync`, `time` (vlib).
 - **Canonical owner of:** `SourceKind`, `Entry`, `EntryView`, `RawEntries`, `Source`, `SourceSpec`, `MemorySource`, `EnvMapping`, `EnvPair`, `EnvSource`, `FileSource`, `ArgsSource`, `ValueType`, `FieldSpec`, `Schema`, `LoadOptions`, `Snapshot`, `Watcher`.
 
 Provides typed, validated configuration with explicit source precedence, origin tracking, fail-closed schema validation (zero hidden defaults), policy-driven secret redaction, immutable `Snapshot`, and atomic `Watcher` reload preserving the last valid configuration on error.
@@ -39,7 +39,7 @@ Context termination during `Watcher.reload`/`wait_change` propagates `context.er
 
 ### Schema & Strict Validation (Fail-Closed)
 - `ValueType { unset, str_val, int_val, bool_val }` — zero value `.unset` fails `Schema.validate()` closed!
-- `FieldSpec { key, value_type, required, sensitive, has_min, min_val, has_max, max_val, non_empty }` — no fallback defaults.
+- `FieldSpec { key, value_type, required, sensitive, has_min, min_val, has_max, max_val, non_empty }` — no fallback defaults. Explicit constructors: `string_field(key, required, non_empty)`, `secret_string_field(key, required)`, `int_field(key, required)`, `int_range_field(key, min_val, max_val, required)`, `bool_field(key, required)`.
 - `Schema { fields []FieldSpec, allow_unknown bool, max_violations int }` — `allow_unknown` defaults to `false`; `max_violations > 0`.
 - `validate_entries(entries []EntryView, schema Schema) !validate.Report`.
 

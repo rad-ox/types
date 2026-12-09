@@ -64,12 +64,12 @@ jobs:
         run: make lsan
       - name: ThreadSanitizer data-race verification under -gc none
         run: make tsan
-      - name: Static policy check (vlint 0.2.0 pinned SHA-256)
+      - name: Static policy check (vlint 0.2.1 pinned SHA-256)
         shell: bash
         run: |
           set -euo pipefail
-          vlint_ver="0.2.0"
-          vlint_sha="ce5244f842b816ae44cba91bc0da9f913a5fe01c3f1cabd451c9be57bef7149"
+          vlint_ver="0.2.1"
+          vlint_sha="60839bb64980a591a4cccb55dc84ce1a0a1b90ac506e34e27cfa86a92239617b"
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
           curl -fsSL -o "$tmp/vlint.tar.gz" \

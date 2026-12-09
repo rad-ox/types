@@ -10,7 +10,7 @@ validation, resource budgets, monotonic context, clocks, typed config, and
 realtime timing profiles.
 
 Target baseline: **V 0.5.3** (`.v-commit`), **GC default and `-gc none`**
-(0 leaks verified on Linux x86-64 via `make lsan`), **`vlint` 0.2.0**
+(0 leaks verified on Linux x86-64 via `make lsan`), **`vlint` 0.2.1**
 (`vlint.toml`), and **DRIFT 0.14.1** schema `0.3` (`.drift-revision`).
 
 ## Modules
@@ -46,7 +46,7 @@ make bridge-provenance # verify SHA-256 digests of vendored bridges/drift_v
 make check             # run all checks end-to-end
 ```
 
-GitHub Actions CI runs native checks on Linux and Windows plus Linux `ext-probe`, `lsan`, `tsan`, pinned `vlint 0.2.0`, and `bridge-provenance`.
+GitHub Actions CI runs native checks on Linux and Windows plus Linux `ext-probe`, `lsan`, `tsan`, pinned `vlint 0.2.1`, and `bridge-provenance`.
 
 ## Documentation
 

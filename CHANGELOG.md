@@ -7,7 +7,7 @@ User-visible changes, newest release first.
 - Renamed `rad-ox/types` to `radoxv/base`. The `base.v` root groups eight sibling submodules: `base.types`, `base.errors`, `base.validate`, `base.resources`, `base.context`, `base.clock`, `base.config`, and `base.realtime`. Update import paths and use `import base.context as bctx` when also importing vlib `context`.
 - Refined API ergonomics with checked value access, bounded context constructors, and schema field helpers.
 - Added `examples/e2e`, which composes all eight submodules in one pipeline.
-- Added `make tsan` for concurrent module suites and integrated ThreadSanitizer and pinned `vlint` checks into Linux CI.
+- Added `make tsan` for concurrent module suites and integrated ThreadSanitizer and pinned `vlint 0.2.1` checks into Linux CI.
 
 ## 0.1.0 — 2026-12-08
 

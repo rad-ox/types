@@ -1,7 +1,7 @@
 module clock
 
 import time
-import types.context
+import base.context
 
 fn expect_err_code(err IError, expected int) {
 	code := err.code()

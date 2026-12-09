@@ -1,12 +1,12 @@
 drift = "0.3"
-id = "types-realtime"
-intent = "Verify fail-closed ExecutionProfile, domain-checked local monotonic Deadline slack/overrun, and deterministic non-WCET TimingReport quantiles, misses, and jitter in types.realtime."
+id = "base-realtime"
+intent = "Verify fail-closed ExecutionProfile, domain-checked local monotonic Deadline slack/overrun, and deterministic non-WCET TimingReport quantiles, misses, and jitter in base.realtime."
 
 [use]
 profile = "types-api@1"
 
 [scope]
-surface = "types.realtime"
+surface = "base.realtime"
 writes = []
 reads = ["OS_MONOTONIC_CLOCK"]
 indirect = "none"
@@ -69,8 +69,28 @@ when.int_limit = 100
 then.ok = false
 then.error_code = "8007"
 
+[cases.measure-with-budget-and-data-passes-state-and-releases-lease]
+at = ["unit"]
+when.operation = "measure_with_budget_and_data"
+when.int_limit = 3
+when.int_input = 100
+then.ok = true
+then.error_code = ""
+then.int_output = 3
+then.int_secondary = 6
+then.int_tertiary = 0
+then.bool_output = false
+
+[cases.measure-with-data-rejects-nil-workload]
+at = ["unit"]
+writes = []
+when.operation = "measure_with_data_nil"
+when.int_limit = 3
+then.ok = false
+then.error_code = "8003"
+
 [approval]
-behavior_ref = "dr2b:ff546818449b"
-assurance_ref = "dr2a:2342acbbdff6"
+behavior_ref = "dr2b:9adbbb74ad43"
+assurance_ref = "dr2a:ea4c8a19f5bc"
 by = "Lukasz Radkiewicz"
-at = 2026-12-08T18:56:49Z
+at = 2026-12-09T10:11:35Z

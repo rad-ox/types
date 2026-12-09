@@ -11,10 +11,15 @@ VERSION := $(shell sed -n "s/^[[:space:]]*version: '\(.*\)'$$/\1/p" v.mod)
 EPOCH := $(shell git log -1 --format=%ct 2>/dev/null || date +%s)
 OUT ?= .build/dist
 BIN ?=
-MODULE_DIRS := errors validate resources context clock config realtime
-FMT_TARGETS := types.v $(wildcard *_test.v) $(MODULE_DIRS) examples
+VMOD_ROOT := $(CURDIR)/.build/vmodules
+MODULE_DIRS := types errors validate resources context clock config realtime
+FMT_TARGETS := base.v $(MODULE_DIRS) examples
 
-.PHONY: test fmt vet lsan lint check-imports ext-probe drift-check drift-gate bridge-provenance check package clean
+.PHONY: vmod-shim test fmt vet lsan tsan lint check-imports ext-probe drift-check drift-gate bridge-provenance check package clean
+
+vmod-shim:
+	@mkdir -p '$(VMOD_ROOT)'
+	@ln -sfn '$(CURDIR)' '$(VMOD_ROOT)/base'
 
 test:
 	V='$(V)' python3 tools/test.py
@@ -22,13 +27,13 @@ test:
 fmt:
 	'$(V)' fmt -verify $(FMT_TARGETS)
 
-vet:
-	@out=$$(VMODULES="$$(dirname '$(CURDIR)')" '$(V)' vet $(FMT_TARGETS) 2>&1); \
+vet: vmod-shim
+	@out=$$(VMODULES='$(VMOD_ROOT)' '$(V)' vet $(FMT_TARGETS) 2>&1); \
 	if [ -n "$$out" ]; then echo "$$out" >&2; exit 1; fi
 
 # Compile and run every module test binary AND public example directly under
 # -gc none + ASan/LSan/UBSan to verify 0 leaks without instrumenting vtest.
-lsan:
+lsan: vmod-shim
 	@mkdir -p .build/lsan
 	@mapfile -t test_files < <(find . -maxdepth 2 \( -name '*_test.v' \) ! -path './drift_tests/*' ! -path './bridges/*' ! -path './.build/*' ! -path './.vendor/*' | sed 's|^\./||' | sort); \
 	if [ "$${#test_files[@]}" -eq 0 ]; then echo "no *_test.v files found" >&2; exit 1; fi; \
@@ -37,22 +42,46 @@ lsan:
 		slug="$${slug//\//_}"; \
 		out=".build/lsan/$$slug"; \
 		echo "[lsan] $$f"; \
-		VMODULES="$$(dirname '$(CURDIR)')" '$(V)' -nocache -skip-running -gc none -cc gcc -cflags '-O0 -fsanitize=address,leak,undefined' -o "$$out" "$$f"; \
+		VMODULES='$(VMOD_ROOT)' '$(V)' -nocache -skip-running -gc none -cc gcc -cflags '-O0 -fsanitize=address,leak,undefined' -o "$$out" "$$f"; \
 		ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 LSAN_OPTIONS=exitcode=23 \
 		UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 "$$out"; \
 	done
-	@echo "[lsan] examples/basic/main.v"
-	@VMODULES="$$(dirname '$(CURDIR)')" '$(V)' -nocache -gc none -cc gcc -cflags '-O0 -fsanitize=address,leak,undefined' -o .build/lsan/example_basic examples/basic
-	@ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 LSAN_OPTIONS=exitcode=23 \
-		UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 .build/lsan/example_basic >/dev/null
+	@mapfile -t example_files < <(find examples -mindepth 2 -maxdepth 2 -name 'main.v' | sort); \
+	if [ "$${#example_files[@]}" -eq 0 ]; then echo "no examples/*/main.v files found" >&2; exit 1; fi; \
+	for ef in "$${example_files[@]}"; do \
+		dir="$${ef%/main.v}"; \
+		slug="$${dir//\//_}"; \
+		out=".build/lsan/$$slug"; \
+		echo "[lsan] $$ef"; \
+		VMODULES='$(VMOD_ROOT)' '$(V)' -nocache -gc none -cc gcc -cflags '-O0 -fsanitize=address,leak,undefined' -o "$$out" "$$dir"; \
+		ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 LSAN_OPTIONS=exitcode=23 \
+		UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 "$$out" >/dev/null; \
+	done
 
-# Verify external VMODULES consumer can import types and all 7 submodules cleanly.
-ext-probe:
+# Compile and run concurrency-bearing test suites under -gc none + ThreadSanitizer.
+# Uses setarch -R to avoid Linux high-entropy PIE ASLR conflicts with GCC TSan.
+TSAN_TESTS := resources/resources_test.v resources/resources_laws_test.v \
+	context/context_test.v context/context_laws_test.v \
+	config/config_test.v clock/clock_test.v
+
+tsan: vmod-shim
+	@mkdir -p .build/tsan
+	@for f in $(TSAN_TESTS); do \
+		slug="$${f%.v}"; \
+		slug="$${slug//\//_}"; \
+		out=".build/tsan/$$slug"; \
+		echo "[tsan] $$f"; \
+		VMODULES='$(VMOD_ROOT)' '$(V)' -nocache -skip-running -gc none -cc gcc -cflags '-O0 -fsanitize=thread' -o "$$out" "$$f"; \
+		TSAN_OPTIONS=halt_on_error=1 setarch "$$(uname -m)" -R "$$out"; \
+	done
+
+# Verify external VMODULES consumer can import base and all 8 submodules cleanly.
+ext-probe: vmod-shim
 	@tmp=$$(mktemp -d); \
 	trap 'rm -rf "$$tmp"' EXIT; \
-	printf 'module main\nimport types\nimport types.errors\nimport types.validate\nimport types.resources\nimport types.context as tctx\nimport types.clock\nimport types.config\nimport types.realtime\nfn main() {\n\t_ = types.err_invalid_input\n\t_ = errors.Code.invalid_input\n\t_ = validate.err_validation_failed\n\t_ = resources.err_limit_exceeded\n\tbg := tctx.background()\n\t_ = bg.is_done()\n\t_ = clock.new_monotonic_clock()\n\t_ = config.err_missing_key\n\t_ = realtime.err_deadline_missed\n}\n' > "$$tmp/ext_probe.v"; \
-	VMODULES="$$(dirname '$(CURDIR)')" '$(V)' -W -check "$$tmp/ext_probe.v"; \
-	VMODULES="$$(dirname '$(CURDIR)')" '$(V)' -W -gc none -check "$$tmp/ext_probe.v"
+	printf 'module main\nimport base\nimport base.types\nimport base.errors\nimport base.validate\nimport base.resources\nimport base.context as bctx\nimport base.clock\nimport base.config\nimport base.realtime\nfn main() {\n\t_ = base.version\n\t_ = types.err_invalid_input\n\t_ = errors.Code.invalid_input\n\t_ = validate.err_validation_failed\n\t_ = resources.err_limit_exceeded\n\tbg := bctx.background()\n\t_ = bg.is_done()\n\t_ = clock.new_monotonic_clock()\n\t_ = config.err_missing_key\n\t_ = realtime.err_deadline_missed\n}\n' > "$$tmp/ext_probe.v"; \
+	VMODULES='$(VMOD_ROOT)' '$(V)' -W -check "$$tmp/ext_probe.v"; \
+	VMODULES='$(VMOD_ROOT)' '$(V)' -W -gc none -check "$$tmp/ext_probe.v"
 
 lint:
 	@test -n '$(VLINT)' || { echo 'vlint not found in PATH' >&2; exit 2; }
@@ -66,13 +95,13 @@ drift-check:
 	@test -n '$(DRIFT)' || { echo 'drift not found in PATH' >&2; exit 2; }
 	'$(DRIFT)' check .drift
 
-drift-gate:
+drift-gate: vmod-shim
 	@test -n '$(DRIFT)' || { echo 'drift not found in PATH' >&2; exit 2; }
 	@rm -rf .build/events .build/mut-events .build/resolved
 	@mkdir -p .build/resolved .build/events .build/mut-events
 	'$(DRIFT)' show .drift/contracts --as json --out .build/resolved >/dev/null
 	'$(DRIFT)' mutants .drift/contracts --out .build/mutants.json >/dev/null
-	VJOBS=1 VMODULES="$$(dirname '$(CURDIR)'):$(CURDIR)/bridges" DRIFT_CLI='$(DRIFT)' \
+	VJOBS=1 VMODULES="$(VMOD_ROOT):$(CURDIR)/bridges" DRIFT_CLI='$(DRIFT)' \
 		DRIFT_RESOLVED=.build/resolved DRIFT_EVENTS=.build/events \
 		DRIFT_MUTANTS=.build/mutants.json DRIFT_MUTATION_EVENTS=.build/mut-events \
 		'$(V)' -W -gc none test drift_tests
@@ -82,10 +111,10 @@ drift-gate:
 bridge-provenance:
 	sha256sum -c --quiet bridges/drift_v/PROVENANCE.sha256
 
-check: check-imports ext-probe fmt vet test lsan lint drift-check drift-gate bridge-provenance
+check: check-imports ext-probe fmt vet test lsan tsan lint drift-check drift-gate bridge-provenance
 
 package:
-	scripts/package.sh types '$(VERSION)' '$(EPOCH)' '$(OUT)' $(if $(BIN),'$(BIN)')
+	scripts/package.sh base '$(VERSION)' '$(EPOCH)' '$(OUT)' $(if $(BIN),'$(BIN)')
 
 clean:
 	rm -rf .build dist

@@ -1,18 +1,18 @@
 drift = "0.3"
-id = "types-core"
-intent = "Verify checked domain value constructors, mutation preservation, overflow guards, and zero-value fail-closed invariants in root module types without duplicating native Option or Result."
+id = "base-types"
+intent = "Verify checked domain value constructors, mutation preservation, overflow guards, and zero-value fail-closed invariants in base.types without duplicating native Option or Result."
 
 [use]
 profile = "types-api@1"
 
 [scope]
-surface = "types"
+surface = "base.types"
 writes = []
 reads = []
 indirect = "none"
 
 [bind]
-code = ["types.v", "types_test.v", "types_laws_test.v"]
+code = ["types/**"]
 
 [cases.typed-id-valid]
 at = ["unit"]
@@ -142,8 +142,23 @@ when.operation = "validated_zero"
 then.ok = false
 then.error_code = "1007"
 
+[cases.positive-checked-value-valid]
+at = ["unit"]
+when.operation = "positive_checked_value"
+when.int_input = 7
+then.ok = true
+then.error_code = ""
+then.int_output = 7
+
+[cases.positive-checked-value-zero-fails-closed]
+at = ["unit"]
+writes = []
+when.operation = "positive_checked_value_zero"
+then.ok = false
+then.error_code = "1007"
+
 [approval]
-behavior_ref = "dr2b:0768d833a6af"
-assurance_ref = "dr2a:acc2f9add971"
+behavior_ref = "dr2b:b945bed43ead"
+assurance_ref = "dr2a:1b9b7059fe3a"
 by = "Lukasz Radkiewicz"
-at = 2026-12-08T18:56:49Z
+at = 2026-12-09T10:11:35Z

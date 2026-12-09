@@ -4,14 +4,15 @@
 
 ## Affected surface
 
-- [ ] `types` (root module)
-- [ ] `types.errors`
-- [ ] `types.validate`
-- [ ] `types.resources`
-- [ ] `types.context`
-- [ ] `types.clock`
-- [ ] `types.config`
-- [ ] `types.realtime`
+- [ ] `base` (root module, `base.v`)
+- [ ] `base.types`
+- [ ] `base.errors`
+- [ ] `base.validate`
+- [ ] `base.resources`
+- [ ] `base.context`
+- [ ] `base.clock`
+- [ ] `base.config`
+- [ ] `base.realtime`
 - [ ] Build, Tools & CI (`Makefile`, `tools/`, `.github/`)
 - [ ] DRIFT Contracts (`.drift/`, `drift_tests/`)
 - [ ] Documentation (`*.md`, `docs/`)

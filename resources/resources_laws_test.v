@@ -1,6 +1,6 @@
 module resources
 
-import types.errors
+import base.errors
 
 const law_seed = u64(0x5EED_4E50_2026_0001)
 

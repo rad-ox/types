@@ -1,8 +1,8 @@
 module config
 
 import os
-import types.context
-import types.errors
+import base.context
+import base.errors
 
 struct LawRng {
 mut:

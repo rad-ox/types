@@ -18,7 +18,7 @@ python3 tools/test.py --format --vet
 
 ## Getting Help
 
-- **Bugs and API feedback:** Search the [issue tracker](https://github.com/rad-ox/types/issues)
+- **Bugs and API feedback:** Search the [issue tracker](https://github.com/radoxv/base/issues)
   before opening an issue. Include the version, OS/architecture, `v version`,
   and a minimal reproduction.
 - **Security:** Do not open a public issue. Follow [SECURITY.md](SECURITY.md).

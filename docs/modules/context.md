@@ -1,8 +1,8 @@
-# Module `types.context` (P1 — Layer 1)
+# Module `base.context` (P1 — Layer 1)
 
-- **Import:** `import types.context` (use an explicit alias such as `import types.context as tctx` when co-importing vlib `context`)
+- **Import:** `import base.context` (use `import base.context as bctx` when co-importing vlib `context`)
 - **Directory:** `context/` (`module context`)
-- **Runtime imports:** `types.errors`, `sync`, `time` (vlib only). Zero dependency on `types.clock` or `vlib/context`.
+- **Runtime imports:** `base.errors`, `sync`, `time` (vlib). Zero dependency on `base.clock` or `vlib/context`.
 - **Canonical owner of:** `MonotonicNowFn`, `MonotonicClockRef`, `ContextOptions`, `Context`, `Cancel`, `CancellationRegistration`, `CancelCallback`.
 
 Provides cooperative cancellation, monotonic deadlines, parent-to-child deadline clamping, non-negative `remaining()`, and reentrancy-safe callback registration — with **0 background threads**, **0 heap allocation on `background()`**, and **0 leaks under `-gc none`**. Explicitly **not** a service locator.
@@ -30,9 +30,9 @@ Provides cooperative cancellation, monotonic deadlines, parent-to-child deadline
 - `ContextOptions { max_callbacks int, max_children int }` — both must be `> 0` (fail closed with `err_invalid_options`; zero hidden defaults!).
 - `background() Context` — inline OS monotonic root; **0 heap allocations**, requires no `destroy()`.
 - `background_with_clock(src MonotonicClockRef) !Context` — borrowed monotonic root; 0 heap allocations.
-- `with_cancel(mut parent Context, opts ContextOptions) !(Context, Cancel)`
-- `with_deadline(mut parent Context, deadline_ns u64, opts ContextOptions) !(Context, Cancel)` — invariant: child never extends parent's deadline.
-- `with_timeout(mut parent Context, timeout time.Duration, opts ContextOptions) !(Context, Cancel)` — rejects `timeout < 0` or `u64` overflow (`err_invalid_timeout`).
+- `with_cancel(mut parent Context, opts ContextOptions) !(Context, Cancel)` · `with_cancel_bounded(mut parent, max_callbacks, max_children)!`
+- `with_deadline(mut parent Context, deadline_ns u64, opts ContextOptions) !(Context, Cancel)` · `with_deadline_bounded(mut parent, deadline_ns, max_callbacks, max_children)!` — invariant: child never extends parent's deadline.
+- `with_timeout(mut parent Context, timeout time.Duration, opts ContextOptions) !(Context, Cancel)` · `with_timeout_bounded(mut parent, timeout, max_callbacks, max_children)!` — rejects `timeout < 0` or `u64` overflow (`err_invalid_timeout`).
 - Immutable read methods on `(ctx &Context)`:
   - `is_initialized() bool`, `clock_source() MonotonicClockRef`, `deadline_ns() ?u64`
   - `remaining() ?time.Duration` — returns `none` when no deadline is set (even if canceled); when a deadline is set, returns remaining duration clamped to `[0, max_i64]` (`0` if expired or canceled).

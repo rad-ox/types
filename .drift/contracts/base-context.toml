@@ -1,12 +1,12 @@
 drift = "0.3"
-id = "types-context"
-intent = "Verify fail-closed zero Context, zero-alloc background(), monotonic deadline clamping, non-negative remaining(), idempotent Cancel, and reentrancy-safe CancellationRegistration in types.context."
+id = "base-context"
+intent = "Verify fail-closed zero Context, zero-alloc background(), monotonic deadline clamping, non-negative remaining(), idempotent Cancel, and reentrancy-safe CancellationRegistration in base.context."
 
 [use]
 profile = "types-api@1"
 
 [scope]
-surface = "types.context"
+surface = "base.context"
 writes = []
 reads = ["OS_MONOTONIC_CLOCK"]
 indirect = "none"
@@ -83,8 +83,26 @@ then.error_code = ""
 then.int_output = 1
 then.bool_output = false
 
+[cases.with-timeout-bounded-clamps-to-parent]
+at = ["unit"]
+when.operation = "with_timeout_bounded"
+when.int_arg = 1000
+when.int_input = 5000
+when.int_limit = 4
+then.ok = true
+then.error_code = ""
+then.int_output = 1000
+
+[cases.with-cancel-bounded-rejects-non-positive-bounds]
+at = ["unit"]
+writes = []
+when.operation = "with_cancel_bounded"
+when.int_limit = 0
+then.ok = false
+then.error_code = "5007"
+
 [approval]
-behavior_ref = "dr2b:97dd1b348ac2"
-assurance_ref = "dr2a:f140229e5b75"
+behavior_ref = "dr2b:27f142b5f4f0"
+assurance_ref = "dr2a:994749bbf688"
 by = "Lukasz Radkiewicz"
-at = 2026-12-08T18:56:49Z
+at = 2026-12-09T10:11:35Z

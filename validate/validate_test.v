@@ -1,7 +1,7 @@
 module validate
 
-import types
-import types.errors
+import base.types
+import base.errors
 
 struct SampleConfig {
 	min_val int
@@ -615,4 +615,70 @@ fn test_boundary_adapters_reuse_types() {
 	assert v1.code == types.err_out_of_bounds
 	assert v2.code == types.err_non_positive
 	assert v3.code == types.err_empty_input
+}
+
+fn check_sample_ctx(cfg SampleConfig, mut vc ValidationContext) ! {
+	vc.enter('cfg')!
+	defer {
+		vc.leave()
+	}
+	vc.step()!
+	if cfg.min_val <= 0 {
+		vc.add_violation('min_val', types.err_non_positive, 'min_val must be positive')!
+	}
+	vc.step()!
+	if cfg.max_val <= 0 {
+		vc.add_violation('max_val', types.err_non_positive, 'max_val must be positive')!
+	}
+	vc.step()!
+	if cfg.name.len == 0 {
+		vc.add_violation('name', types.err_empty_input, 'name required')!
+	}
+}
+
+fn test_run_with_context_lifecycle_and_truncation() {
+	bad := SampleConfig{
+		min_val: 0
+		max_val: -1
+		name:    ''
+	}
+	mut rep := run_with_context[SampleConfig](bad, ValidationLimits{
+		max_violations: 2
+		max_steps:      8
+		max_depth:      4
+	}, check_sample_ctx) or {
+		unsafe { err.free() }
+		assert false
+		return
+	}
+	defer {
+		rep.destroy()
+	}
+	assert !rep.is_valid()
+	assert rep.is_truncated()
+	assert rep.len() == 2
+	v0 := rep.at(0) or {
+		assert false
+		return
+	}
+	v1 := rep.at(1) or {
+		assert false
+		return
+	}
+	assert v0.path == 'cfg.min_val'
+	assert v1.path == 'cfg.max_val'
+
+	if mut r2 := run_with_context[SampleConfig](bad, ValidationLimits{
+		max_violations: 2
+		max_steps:      4
+		max_depth:      2
+	}, unsafe { nil })
+	{
+		r2.destroy()
+		assert false
+	} else {
+		code := err.code()
+		errors.destroy_error(err)
+		assert code == err_nil_rule
+	}
 }

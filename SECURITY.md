@@ -11,8 +11,8 @@
 Do not disclose vulnerabilities in public issues, discussions, or pull requests.
 Use one of these private channels:
 
-1. [GitHub Private Vulnerability Reporting](https://github.com/rad-ox/types/security/advisories/new).
-2. Email `rad-ox@users.noreply.github.com` with `[SECURITY] types` in the subject.
+1. [GitHub Private Vulnerability Reporting](https://github.com/radoxv/base/security/advisories/new).
+2. Email `rad-ox@users.noreply.github.com` with `[SECURITY] base` in the subject.
 
 Include the affected version, OS and architecture, V version (`v version`),
 a minimal reproduction, and the impact and conditions needed to trigger it.
@@ -26,7 +26,7 @@ a minimal reproduction, and the impact and conditions needed to trigger it.
   `.unset`, `.unavailable`), missing bounds, unknown config keys, and malformed
   inputs fail closed rather than falling back to hidden defaults.
 - **Manual-memory safety.** `make lsan` compiles and runs every module test
-  suite and the example under `-gc none` with ASan, LSan, and UBSan (`0` leaks).
+  suite and the examples under `-gc none` with ASan, LSan, and UBSan (`0` leaks).
 - **Offline verification.** The Makefile exports
   `V_C_ERROR_BUG_REPORT_DISABLED=1` so V compiler checks do not send compile
   snippets externally. `make bridge-provenance` checks the vendored MIT DRIFT V

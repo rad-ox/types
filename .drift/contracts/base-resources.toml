@@ -1,12 +1,12 @@
 drift = "0.3"
-id = "types-resources"
-intent = "Verify explicit finite/unlimited Limits, atomic Quota conservation, hierarchical Budget all-or-nothing rollback, and single-owner idempotent Lease release in types.resources."
+id = "base-resources"
+intent = "Verify explicit finite/unlimited Limits, atomic Quota conservation, hierarchical Budget all-or-nothing rollback, and single-owner idempotent Lease release in base.resources."
 
 [use]
 profile = "types-api@1"
 
 [scope]
-surface = "types.resources"
+surface = "base.resources"
 writes = []
 reads = []
 indirect = "none"
@@ -86,7 +86,7 @@ then.int_output = 0
 then.int_secondary = 0
 
 [approval]
-behavior_ref = "dr2b:b9bce7678335"
-assurance_ref = "dr2a:ff5a983eeed3"
+behavior_ref = "dr2b:336921ca3ba9"
+assurance_ref = "dr2a:f5e90fb059d7"
 by = "Lukasz Radkiewicz"
-at = 2026-12-08T18:56:49Z
+at = 2026-12-09T10:11:35Z

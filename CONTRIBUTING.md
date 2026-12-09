@@ -1,7 +1,7 @@
-# Contributing to types
+# Contributing to base
 
 Bug fixes, API improvements, tests, and documentation are welcome. For bug
-reports or proposals, use the [issue tracker](https://github.com/rad-ox/types/issues).
+reports or proposals, use the [issue tracker](https://github.com/radoxv/base/issues).
 Keep pull requests focused and include what changed, why, and which checks you
 ran. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 

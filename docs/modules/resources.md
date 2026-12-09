@@ -1,8 +1,8 @@
-# Module `types.resources` (P0 — Layer 1)
+# Module `base.resources` (P0 — Layer 1)
 
-- **Import:** `import types.resources`
+- **Import:** `import base.resources`
 - **Directory:** `resources/` (`module resources`)
-- **Runtime imports:** `types.errors`, `sync`, `sync.stdatomic` (vlib).
+- **Runtime imports:** `base.errors`, `sync`, `sync.stdatomic` (vlib).
 - **Canonical owner of:** `BoundKind`, `Limit`, `Limits`, `CostKind`, `Cost`, `Quota`, `BudgetOptions`, `Budget`, `Lease`.
 
 Provides application-level hierarchical resource budgets, opaque single-owner idempotent leases, explicit soft/hard limits, and atomic quotas. Hard OS-level enforcement (cgroups, `rlimit`) is external; physical energy measurement belongs in downstream `energy`.

@@ -1,12 +1,12 @@
 drift = "0.3"
-id = "types-config"
-intent = "Verify explicit source precedence, fail-closed schema validation, policy-driven secret redaction, immutable Snapshot, and atomic Watcher reload in types.config."
+id = "base-config"
+intent = "Verify explicit source precedence, fail-closed schema validation, policy-driven secret redaction, immutable Snapshot, and atomic Watcher reload in base.config."
 
 [use]
 profile = "types-api@1"
 
 [scope]
-surface = "types.config"
+surface = "base.config"
 writes = []
 reads = ["CONFIG_FILE", "PROCESS_ENV", "PROCESS_ARGS"]
 indirect = "none"
@@ -93,8 +93,29 @@ then.error_code = "5001"
 then.int_output = 8080
 then.int_secondary = 1
 
+[cases.field-spec-helpers-enforce-bounds-and-redaction]
+at = ["unit"]
+when.operation = "field_helpers_load"
+when.input = "8080"
+when.text_arg = "super-secret"
+when.policy_replacement = "[MASKED]"
+then.ok = true
+then.error_code = ""
+then.int_output = 8080
+then.bool_output = false
+then.bool_secondary = true
+
+[cases.int-range-field-helper-rejects-inverted-bounds]
+at = ["unit"]
+writes = []
+when.operation = "int_range_field_inverted"
+when.int_input = 10
+when.int_arg = 5
+then.ok = false
+then.error_code = "7009"
+
 [approval]
-behavior_ref = "dr2b:d416741adf5b"
-assurance_ref = "dr2a:835354436291"
+behavior_ref = "dr2b:ac21c819445c"
+assurance_ref = "dr2a:cb217fdfe34a"
 by = "Lukasz Radkiewicz"
-at = 2026-12-08T18:56:49Z
+at = 2026-12-09T10:11:35Z

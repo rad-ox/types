@@ -6,7 +6,7 @@ module errors
 // Maximum depth traversed by cause chain helpers to guarantee termination.
 pub const max_cause_depth = 64
 
-// Code defines the canonical semantic error categories (2000..2099) for types.errors
+// Code defines the canonical semantic error categories (2000..2099) for base.errors
 // and cross-module classification via category_of().
 // Control flow must inspect numeric codes or categories rather than parsing diagnostic text.
 pub enum Code {
@@ -212,6 +212,18 @@ pub fn (mut f Field) destroy() {
 		unsafe { f.v.free() }
 	}
 	f = Field{}
+}
+
+// destroy_fields releases every owned Field in fields and frees the slice backing array
+// idempotently under -gc none (useful after errors.with_fields, which clones fields).
+pub fn destroy_fields(mut fields []Field) {
+	for i in 0 .. fields.len {
+		fields[i].destroy()
+	}
+	if fields.cap > 0 {
+		unsafe { fields.free() }
+	}
+	fields = []Field{}
 }
 
 // StructuredError implements V's native IError with a stable numeric code,
@@ -548,6 +560,39 @@ pub fn field_at_of(err IError, index int) ?FieldView {
 		return err.field_at(index)
 	}
 	return none
+}
+
+// format_safe formats any IError into an owned string without exposing redacted fields.
+// For StructuredError, delegates to StructuredError.format_safe(); for other errors,
+// renders "[<code>] <msg>". Returns an empty string on none.
+// Caller owns any non-empty returned string and must free it under -gc none.
+pub fn format_safe(err IError) string {
+	if err is none {
+		return ''
+	}
+	if err is StructuredError {
+		return err.format_safe()
+	}
+	code := err.code()
+	msg := err.msg()
+	code_len := u64(int_decimal_len(code))
+	total := u64(1) + code_len + u64(2) + u64(msg.len)
+	if total >= u64(max_int) {
+		panic('format_safe length overflow')
+	}
+	raw := unsafe { malloc_noscan(int(total) + 1) }
+	mut pos := 0
+	unsafe {
+		raw[pos] = `[`
+	}
+	pos++
+	pos = write_int_to_buf(raw, pos, code)
+	pos = write_str_to_buf(raw, pos, '] ')
+	pos = write_str_to_buf(raw, pos, msg)
+	unsafe {
+		raw[pos] = 0
+		return tos(raw, pos)
+	}
 }
 
 // destroy_error_payload releases owned internal buffers (message, fields, and full wrapped

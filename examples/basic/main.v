@@ -1,6 +1,6 @@
 module main
 
-import types
+import base.types
 
 struct User {}
 

@@ -1,8 +1,8 @@
 # Ownership, Lifetime, Error Atomicity, and Time/Budget Invariants
 
-This document specifies the memory, lifecycle, error-atomicity, and time/resource contracts for `rad-ox/types` under both **V default GC** and **`-gc none`** (target: 0 leaks under GCC ASan + LSan + UBSan, to be verified across all suites and examples in Phase 4).
+This document specifies the memory, lifecycle, error-atomicity, and time/resource contracts for `radoxv/base` under both **V default GC** and **`-gc none`** (0 leaks verified under GCC ASan + LSan + UBSan across all suites and examples via `make lsan`).
 
-V does not provide static affine/move-only ownership or automatic RAII destructors. Therefore, `rad-ox/types` enforces deterministic lifecycle through explicit single-owner contracts, non-owning `*View` read types, idempotent `destroy()`/`close()` methods, ref-counted shared state where live handles outlive owner close, and sanitizer-verified tests.
+V does not provide static affine/move-only ownership or automatic RAII destructors. Therefore, `radoxv/base` enforces deterministic lifecycle through explicit single-owner contracts, non-owning `*View` read types, idempotent `destroy()`/`close()` methods, ref-counted shared state where live handles outlive owner close, and sanitizer-verified tests.
 
 ---
 
@@ -19,7 +19,7 @@ Every public type falls into one of three ownership categories:
 ### Normative `-gc none` Invariants (Pinned to V 0.5.3)
 
 1. **`IError` cleanup:** In V 0.5.3, `unsafe { err.free() }` executes `v_free(ie->_object)` only and does **not** dispatch to a concrete struct's `.free()` method.
-   - For simple errors built with `error_with_code('literal', code)` (used in root `types`) or `errors.new_literal(code, cat, 'literal')`, the string is a static literal (`is_lit = 1`), so both `errors.destroy_error(err)` and `unsafe { err.free() }` free the box with 0 leaks.
+   - For simple errors built with `error_with_code('literal', code)` (used in `base.types`) or `errors.new_literal(code, cat, 'literal')`, the string is a static literal (`is_lit = 1`), so both `errors.destroy_error(err)` and `unsafe { err.free() }` free the box with 0 leaks.
    - For `StructuredError` carrying owned messages, `[]Field`, or wrapped `cause` chains, callers under `-gc none` **must** call `errors.destroy_error(err)` (which deep-frees owned message, fields, and recursive causal chain, then frees the box once). Never pass `error_sentinel`.
    - `wrap` and `ErrorGroup.add` take ownership only of `StructuredError` or static-literal `MessageError`; foreign custom `IError` types owning private heap buffers must not be blindly adopted.
 2. **Mutex cleanup:** In V 0.5.3, `sync.Mutex` is `@[heap]`. Every mutex inside shared-state structs is allocated via `sync.new_mutex()` and released via `mtx.destroy(); unsafe { free(mtx) }` when the owning state's reference count reaches 0.
@@ -40,7 +40,7 @@ Every public type falls into one of three ownership categories:
 
 ## 2. Shared-State Handles, Aliasing, and Teardown Boundaries
 
-### `Budget` and `Lease` (`types.resources`)
+### `Budget` and `Lease` (`base.resources`)
 - `Lease` is a small opaque single-owner value token `(state_ptr, slot, generation, amount)` with **0 per-lease heap allocation**.
 - Each active `Lease` increments `BudgetState.ref_count` on `acquire()` and decrements it on its single logical release (`lease.close()`):
   - Repeated `l.close(); l.close()` on the **same `Lease` variable** is strictly idempotent (`l` is zeroed on the first call).
@@ -48,7 +48,7 @@ Every public type falls into one of three ownership categories:
   - **Honest aliasing boundary:** semantic copying of `Lease` is forbidden by contract. While `BudgetState` is still alive (e.g., before `budget.destroy()` drops the last reference), closing an accidental copy `l2.close()` is generation-checked and returns quota at most once. Closing a stale alias copy **after** both `budget.destroy()` and the original `lease.close()` have already freed `BudgetState` is undefined (dangling pointer; cannot be checked in V without GC or a global handle registry).
 - **Hierarchical locking order:** Ancestor chains (fixed ceiling `max_hierarchy_depth = 32`) are collected leaf-to-root on the stack and locked strictly **root-to-leaf** before verifying/reserving, then unlocked leaf-to-root.
 
-### `Context`, `Cancel`, and `CancellationRegistration` (`types.context`)
+### `Context`, `Cancel`, and `CancellationRegistration` (`base.context`)
 - Parent and child `Context` nodes share ref-counted `ContextState`.
 - `Context.destroy()` drops the handle's ref-count without detaching a live node that still has an active `Cancel` or living child; parent unlinking and memory release occur when `ref_count == 0`.
 - Calling `cancel.cancel()` transitions `done = true` under lock, marks pending callbacks `.queued`, collects them, and invokes each outside the lock (transitioning `.queued -> .executing -> .empty`).
@@ -63,17 +63,17 @@ Every public type falls into one of three ownership categories:
 
 | Module | Operation | State on Error |
 |---|---|---|
-| `types` | All constructors (`id`, `positive`, `non_empty`, `non_empty_string`, `range`, `bounded`, `validated`) | No value produced; no leaked heap allocations |
-| `types` | `NonEmptyArray.set`, `NonEmptyArray.push` | Unchanged on out-of-bounds / uninitialized / overflow |
-| `types.errors` | `ErrorGroup.add(err)` | Unchanged when full (`Code.limit_exceeded`); **caller retains ownership of rejected `err`** |
-| `types.validate` | `Report.add`, `Report.add_error` | Existing violations list unchanged when full (`err_report_full`); `truncated` set to `true` |
-| `types.validate` | `ValidationContext.step`, `enter` | Rejected step (`err_step_limit_exceeded`) or depth (`err_depth_limit_exceeded`) leaves path stack unchanged |
-| `types.resources` | `Quota.try_acquire`, `Quota.release` | Atomic CAS: counter completely unchanged on false or error |
-| `types.resources` | `Budget.acquire`, `Budget.try_acquire` | All ancestor and local `used` and `active_leases` unchanged on failure (all-or-nothing rollback) |
-| `types.context` | `with_cancel`, `with_deadline`, `with_timeout`, `on_cancel` | Parent state unchanged on invalid options/timeout, nil callback, or capacity limit |
-| `types.clock` | `ManualClock.advance(delta)` | Preflights both monotonic and wall arithmetic before mutating; both unchanged on negative delta or overflow |
-| `types.config` | `Watcher.reload`, `Watcher.wait_change` | Last valid `Snapshot` and `version` preserved completely untouched on any source/parse/validation/cancel error |
-| `types.realtime` | `measure`, `measure_with_budget`, `summarize_samples` | No partial `TimingReport` leaked; temporary scratch and reserved memory lease released immediately on error |
+| `base.types` | All constructors (`id`, `positive`, `non_empty`, `non_empty_string`, `range`, `bounded`, `validated`) | No value produced; no leaked heap allocations |
+| `base.types` | `NonEmptyArray.set`, `NonEmptyArray.push` | Unchanged on out-of-bounds / uninitialized / overflow |
+| `base.errors` | `ErrorGroup.add(err)` | Unchanged when full (`Code.limit_exceeded`); **caller retains ownership of rejected `err`** |
+| `base.validate` | `Report.add`, `Report.add_error` | Existing violations list unchanged when full (`err_report_full`); `truncated` set to `true` |
+| `base.validate` | `ValidationContext.step`, `enter` | Rejected step (`err_step_limit_exceeded`) or depth (`err_depth_limit_exceeded`) leaves path stack unchanged |
+| `base.resources` | `Quota.try_acquire`, `Quota.release` | Atomic CAS: counter completely unchanged on false or error |
+| `base.resources` | `Budget.acquire`, `Budget.try_acquire` | All ancestor and local `used` and `active_leases` unchanged on failure (all-or-nothing rollback) |
+| `base.context` | `with_cancel`, `with_deadline`, `with_timeout`, `on_cancel` | Parent state unchanged on invalid options/timeout, nil callback, or capacity limit |
+| `base.clock` | `ManualClock.advance(delta)` | Preflights both monotonic and wall arithmetic before mutating; both unchanged on negative delta or overflow |
+| `base.config` | `Watcher.reload`, `Watcher.wait_change` | Last valid `Snapshot` and `version` preserved completely untouched on any source/parse/validation/cancel error |
+| `base.realtime` | `measure`, `measure_with_budget`, `summarize_samples` | No partial `TimingReport` leaked; temporary scratch and reserved memory lease released immediately on error |
 
 ---
 

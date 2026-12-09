@@ -5,13 +5,13 @@
 //
 // Native-first exception (Design Standard 0.2 Rule 1): V 0.5.3 vlib/context uses wall
 // clock (time.now()), spawns unstoppable background threads, lacks remaining()/registration
-// teardown, and leaks under -gc none. Importing both vlib context and types.context
-// requires an explicit import alias (e.g. `import types.context as tctx`).
+// teardown, and leaks under -gc none. Importing both vlib context and base.context
+// requires an explicit import alias (e.g. `import base.context as tctx`).
 module context
 
 import sync
 import time
-import types.errors
+import base.errors
 
 // Local stable error codes for module context (5000..5099).
 pub const err_canceled = 5001
@@ -502,6 +502,30 @@ pub fn with_timeout(mut parent Context, timeout time.Duration, opts ContextOptio
 		return errors.new_literal(err_invalid_timeout, .invalid_input, 'monotonic deadline overflow')
 	}
 	return create_child_state(mut parent, true, now_ns + timeout_u64, opts)
+}
+
+// with_cancel_bounded derives a cancellable child Context with explicit positive bounds.
+pub fn with_cancel_bounded(mut parent Context, max_callbacks int, max_children int) !(Context, Cancel) {
+	return with_cancel(mut parent, ContextOptions{
+		max_callbacks: max_callbacks
+		max_children:  max_children
+	})
+}
+
+// with_deadline_bounded derives a child Context with monotonic deadline_ns and explicit positive bounds.
+pub fn with_deadline_bounded(mut parent Context, deadline_ns u64, max_callbacks int, max_children int) !(Context, Cancel) {
+	return with_deadline(mut parent, deadline_ns, ContextOptions{
+		max_callbacks: max_callbacks
+		max_children:  max_children
+	})
+}
+
+// with_timeout_bounded derives a child Context expiring after timeout with explicit positive bounds.
+pub fn with_timeout_bounded(mut parent Context, timeout time.Duration, max_callbacks int, max_children int) !(Context, Cancel) {
+	return with_timeout(mut parent, timeout, ContextOptions{
+		max_callbacks: max_callbacks
+		max_children:  max_children
+	})
 }
 
 // is_initialized reports whether ctx was constructed via background* or with_*.

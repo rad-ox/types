@@ -9,8 +9,8 @@ vlib_c_symbols = []
 
 [paths]
 include = [
-	"types.v",
-	"*_test.v",
+	"base.v",
+	"types/**/*.v",
 	"errors/**/*.v",
 	"validate/**/*.v",
 	"resources/**/*.v",

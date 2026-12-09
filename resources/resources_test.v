@@ -1,6 +1,6 @@
 module resources
 
-import types.errors
+import base.errors
 
 fn test_limit_and_limits_validation() {
 	unset := Limit{}

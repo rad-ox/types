@@ -1,8 +1,8 @@
-# Module `types` (P0 — Layer 0)
+# Module `base.types` (P0 — Layer 0)
 
-- **Import:** `import types`
-- **File:** `types.v` (`module types`, repo root)
-- **Runtime imports:** `math` (vlib only). Zero internal imports. Zero dependency on `types.validate`.
+- **Import:** `import base.types`
+- **File:** `types/types.v` (`module types`), a submodule under the `base.v` root.
+- **Runtime imports:** `math` (vlib only). Zero internal imports. Zero dependency on `base.validate`.
 - **Canonical owner of:** `TypedId[T]`, `PositiveInt`, `NonEmptyString`, `NonEmptyArray[T]`, `Range[T]`, `Bounded[T]`, `Validated[T]`.
 
 Does not reinvent V's native `?T`, `!T`, or `IError`.
@@ -20,14 +20,14 @@ Does not reinvent V's native `?T`, `!T`, or `IError`.
 | `err_validation_failed` | `1007` | Predicate failed in `validated()`, or uninitialized zero value accessed |
 | `err_overflow` | `1008` | Checked integer arithmetic overflow |
 
-All errors returned by `types` use `error_with_code` with static literal messages, so callers under `-gc none` release errors with `unsafe { err.free() }` at 0 leaks.
+All errors returned by `base.types` use `error_with_code` with static literal messages, so callers under `-gc none` release errors with `unsafe { err.free() }` at 0 leaks.
 
 ## Public Types & Operations
 
 | Type / Operation | Preconditions & Invariants | Zero Value | Ownership & Cost |
 |---|---|---|---|
 | `TypedId[T]` · `id[T](raw string) !TypedId[T]` | Phantom domain tag `T` prevents implicit conversion across domains (e.g. `TypedId[User]` ≠ `TypedId[Order]`). Rejects empty strings, NUL (`0x00`), ASCII control bytes (`< 0x20` or `0x7f`), and invalid UTF-8. Clones `raw`. | `TypedId[T]{}` has `is_valid() == false`, `value() == ''`. | Single owner of owned `raw`; `value()` returns borrowed view O(1); `clone()` allocates; `destroy()` frees `raw` idempotently. |
-| `PositiveInt` · `positive(value i64) !PositiveInt` | `value > 0`. `checked_add(other) !PositiveInt` checks `i64` overflow before adding. | `PositiveInt{}` has `val == 0`, `is_valid() == false`. | Value type, 0 heap allocation, O(1). |
+| `PositiveInt` · `positive(value i64) !PositiveInt` | `value > 0`. `value() i64` returns `0` on zero value (unambiguously outside `> 0`), while `checked_value() !i64` fails closed with `err_validation_failed` on zero value (matching `Bounded[T].value() !T` and `Validated[T].value() !T`). `checked_add(other) !PositiveInt` checks `i64` overflow before adding. | `PositiveInt{}` has `val == 0`, `is_valid() == false`. | Value type, 0 heap allocation, O(1). |
 | `NonEmptyString` · `non_empty_string(text string) !NonEmptyString` | Valid UTF-8 with `len_bytes() >= 1`. Explicitly defines length as both **UTF-8 bytes** (`len_bytes()`) and **Unicode scalar values / runes** (`len_runes()`) — **not** UAX #29 extended grapheme clusters. Clones `text`. Also provides `non_empty_trimmed_string(text string) !NonEmptyString` requiring at least one non-ASCII-whitespace byte. | `NonEmptyString{}` has `is_valid() == false`, `len_bytes() == 0`. | Single owner; `value()` returns borrowed view; `clone()` allocates; `destroy()` frees `raw` idempotently. |
 | `NonEmptyArray[T]` · `non_empty[T](items []T) !NonEmptyArray[T]`, `non_empty_from_first[T](first T, rest []T) !NonEmptyArray[T]` | Always `len() >= 1` once constructed. **No method can empty a valid `NonEmptyArray[T]`** (`set(index, val) !`, `push(val) !`, `copy_into(mut dst) !int`). `first() ?T`, `last() ?T`, `at(index) ?T` return `none` on zero value or OOB. | `NonEmptyArray[T]{}` has `len() == 0`, `is_valid() == false`. | Owns backing slice only (shallow copy of `T`). `destroy()` clears `len` before freeing (`a.items.clear(); unsafe { a.items.free() }`) so even `NonEmptyArray[string]` never frees caller-owned elements. |
 | `Range[T]` · `range[T](lo T, hi T) !Range[T]` | Half-open `[lo, hi)` over numeric ordered types with `lo <= hi`. Rejects `NaN` and `±Inf` for `f32`/`f64`. `is_empty()` iff `lo == hi`. `contains(v)` iff `lo <= v && v < hi`. `overlaps(other)` and `intersect(other) ?Range[T]` obey half-open interval algebra (empty ranges intersect to `none`). Free function `span_i64(r Range[i64]) !i64` computes checked width. | `Range[T]{}` has `lo == 0, hi == 0` (valid empty half-open range `[0, 0)`). | Value type, 0 heap allocation, O(1). |

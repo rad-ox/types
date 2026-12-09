@@ -1,10 +1,10 @@
-// Module types is the zero-dependency canonical owner of verified domain value types
+// Module base.types is the zero-dependency canonical owner of verified domain value types
 // for the V6 ecosystem. Does not duplicate V's native ?T, !T, or IError.
 module types
 
 import math
 
-// Local stable error codes for module types (1000..1099).
+// Local stable error codes for module base.types (1000..1099).
 pub const err_invalid_input = 1001
 pub const err_empty_input = 1002
 pub const err_non_positive = 1003
@@ -165,6 +165,15 @@ pub fn positive(value i64) !PositiveInt {
 
 // value returns the underlying positive integer (0 on uninitialized zero value).
 pub fn (p PositiveInt) value() i64 {
+	return p.val
+}
+
+// checked_value returns the underlying positive integer, failing closed with
+// err_validation_failed on an uninitialized zero value PositiveInt{}.
+pub fn (p PositiveInt) checked_value() !i64 {
+	if p.val <= 0 {
+		return error_with_code('uninitialized positive int', err_validation_failed)
+	}
 	return p.val
 }
 

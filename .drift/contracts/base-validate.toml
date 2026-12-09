@@ -1,12 +1,12 @@
 drift = "0.3"
-id = "types-validate"
-intent = "Verify fail-closed boundary validation, deterministic violation order, bounded report truncation, metered step and depth limits, and cross-field rules in types.validate."
+id = "base-validate"
+intent = "Verify fail-closed boundary validation, deterministic violation order, bounded report truncation, metered step and depth limits, and cross-field rules in base.validate."
 
 [use]
 profile = "types-api@1"
 
 [scope]
-surface = "types.validate"
+surface = "base.validate"
 writes = []
 reads = []
 indirect = "none"
@@ -84,8 +84,28 @@ then.int_output = 1
 then.bool_output = true
 then.text_output = "range"
 
+[cases.run-with-context-collects-violations-without-mutating-input]
+at = ["unit"]
+when.operation = "run_with_context"
+when.int_limit = 4
+when.int_input = 0
+when.int_arg = -5
+then.ok = true
+then.error_code = ""
+then.int_output = 2
+then.bool_output = false
+then.items = ["job.samples", "job.bytes"]
+
+[cases.run-with-context-rejects-nil-check-fn]
+at = ["unit"]
+writes = []
+when.operation = "run_with_context_nil"
+when.int_limit = 4
+then.ok = false
+then.error_code = "3008"
+
 [approval]
-behavior_ref = "dr2b:d4221546a346"
-assurance_ref = "dr2a:9469f88fa5c1"
+behavior_ref = "dr2b:ea43cbc88a2e"
+assurance_ref = "dr2a:994f5f20521f"
 by = "Lukasz Radkiewicz"
-at = 2026-12-08T18:56:49Z
+at = 2026-12-09T10:11:35Z

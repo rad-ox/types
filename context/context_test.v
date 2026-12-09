@@ -2,7 +2,7 @@ module context
 
 import sync
 import time
-import types.errors
+import base.errors
 
 struct FakeClock {
 mut:
@@ -693,4 +693,65 @@ fn test_transition_done_deep_chain_iterative() {
 	if ctxs.cap > 0 {
 		unsafe { ctxs.free() }
 	}
+}
+
+fn test_bounded_context_helpers() {
+	mut fc := FakeClock{
+		now: 100
+	}
+	src := new_monotonic_source(fake_now, voidptr(&fc), 9) or {
+		unsafe { err.free() }
+		assert false
+		return
+	}
+	mut root := background_with_clock(src) or {
+		unsafe { err.free() }
+		assert false
+		return
+	}
+	defer {
+		root.destroy()
+	}
+
+	if _, _ := with_cancel_bounded(mut root, 0, 2) {
+		assert false
+	} else {
+		assert errors.code_of(err) == err_invalid_options
+		unsafe { err.free() }
+	}
+
+	mut parent, mut p_cancel := with_deadline_bounded(mut root, 1000, 4, 4) or {
+		unsafe { err.free() }
+		assert false
+		return
+	}
+	defer {
+		p_cancel.close()
+		parent.destroy()
+	}
+
+	mut child, mut c_cancel := with_timeout_bounded(mut parent, time.Duration(5000), 4,
+		4) or {
+		unsafe { err.free() }
+		assert false
+		return
+	}
+	defer {
+		c_cancel.close()
+		child.destroy()
+	}
+	assert (child.deadline_ns() or { u64(0) }) == 1000
+
+	mut sub, mut sub_cancel := with_cancel_bounded(mut child, 2, 2) or {
+		unsafe { err.free() }
+		assert false
+		return
+	}
+	defer {
+		sub_cancel.close()
+		sub.destroy()
+	}
+	p_cancel.cancel()
+	assert sub.is_done()
+	assert sub.cause_code() == err_canceled
 }

@@ -5,7 +5,7 @@ module resources
 
 import sync
 import sync.stdatomic
-import types.errors
+import base.errors
 
 // Fixed implementation ceiling for parent-child budget hierarchy depth.
 // A root budget has depth 0; child creation fails when parent.depth + 1 >= max_hierarchy_depth.

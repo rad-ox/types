@@ -1,9 +1,9 @@
 // Module validate performs non-mutating boundary validation and deterministic violation
-// aggregation. Does not redefine types.Range, types.Bounded, or types.Validated.
+// aggregation. Does not redefine base.types.Range, base.types.Bounded, or base.types.Validated.
 module validate
 
-import types
-import types.errors
+import base.types
+import base.errors
 
 // Local stable error codes for module validate (3000..3099).
 pub const err_invalid_limit = 3001
@@ -569,8 +569,41 @@ pub fn check_cross_field[T](value T, rules []CrossFieldRule[T], limits Validatio
 	return out
 }
 
-// check_range validates that value lies inside the half-open types.Range[T] bounds.
-// Reuses types.Range[T] without redefining range semantics.
+// run_with_context executes check_fn against a metered ValidationContext whose lifecycle
+// is managed internally so caller functions returning !Report remain 0-leak under -gc none.
+// Rejects invalid limits (err_invalid_limit) or nil check_fn (err_nil_rule) without mutating value.
+// Stops cleanly on err_report_full when report.is_truncated() is true.
+pub fn run_with_context[T](value T, limits ValidationLimits, check_fn fn (T, mut ValidationContext) !) !Report {
+	limits.validate()!
+	if check_fn == unsafe { nil } {
+		return errors.new_literal(err_nil_rule, .invalid_input, 'validation context callback cannot be nil')
+	}
+	mut vc_ptr := unsafe { &ValidationContext(vcalloc(sizeof(ValidationContext))) }
+	*vc_ptr = new_context(limits) or {
+		unsafe { free(vc_ptr) }
+		return err
+	}
+	check_fn(value, mut *vc_ptr) or {
+		if err.code() != err_report_full || !vc_ptr.report.is_truncated() {
+			vc_ptr.destroy()
+			unsafe { free(vc_ptr) }
+			return err
+		}
+		errors.destroy_error_payload(err)
+		unsafe { err.free() }
+	}
+	out := vc_ptr.into_report() or {
+		vc_ptr.destroy()
+		unsafe { free(vc_ptr) }
+		return err
+	}
+	vc_ptr.destroy()
+	unsafe { free(vc_ptr) }
+	return out
+}
+
+// check_range validates that value lies inside the half-open base.types.Range[T] bounds.
+// Reuses base.types.Range[T] without redefining range semantics.
 pub fn check_range[T](mut r Report, path string, value T, bounds types.Range[T]) ! {
 	if !r.initialized {
 		return errors.new_literal(err_uninitialized, .invalid_input, 'uninitialized validation report')
@@ -587,7 +620,7 @@ pub fn check_range[T](mut r Report, path string, value T, bounds types.Range[T])
 	}
 }
 
-// check_positive validates that value > 0 using types.positive semantics.
+// check_positive validates that value > 0 using base.types.positive semantics.
 pub fn check_positive(mut r Report, path string, value i64) ! {
 	if !r.initialized {
 		return errors.new_literal(err_uninitialized, .invalid_input, 'uninitialized validation report')
@@ -603,7 +636,7 @@ pub fn check_positive(mut r Report, path string, value i64) ! {
 	}
 }
 
-// check_non_empty_string validates non-empty valid UTF-8 using types.non_empty_string semantics.
+// check_non_empty_string validates non-empty valid UTF-8 using base.types.non_empty_string semantics.
 pub fn check_non_empty_string(mut r Report, path string, value string) ! {
 	if !r.initialized {
 		return errors.new_literal(err_uninitialized, .invalid_input, 'uninitialized validation report')

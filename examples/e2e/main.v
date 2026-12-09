@@ -7,7 +7,7 @@ import time
 import base.types
 import base.clock
 import base.config
-import base.context as tctx
+import base.context as bctx
 import base.errors
 import base.realtime
 import base.resources
@@ -233,11 +233,11 @@ fn run_pipeline() ! {
 	}
 	manual_src := manual.monotonic_source()!
 
-	mut root_ctx := tctx.background_with_clock(manual_src)!
+	mut root_ctx := bctx.background_with_clock(manual_src)!
 	defer {
 		root_ctx.destroy()
 	}
-	mut req_ctx, mut req_cancel := tctx.with_timeout_bounded(mut root_ctx, 50 * time.millisecond,
+	mut req_ctx, mut req_cancel := bctx.with_timeout_bounded(mut root_ctx, 50 * time.millisecond,
 		4, 4)!
 	defer {
 		req_cancel.close()
@@ -323,7 +323,7 @@ fn run_pipeline() ! {
 
 	// Cooperative cancellation cleans up registered callbacks cleanly.
 	req_cancel.cancel()
-	assert audit.triggered && audit.cause == tctx.err_canceled
+	assert audit.triggered && audit.cause == bctx.err_canceled
 }
 
 fn main() {

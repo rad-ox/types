@@ -6,7 +6,7 @@
 
 ## Context
 
-`make check` runs local verification including `vlint` (`make lint`), `tsan` (`make tsan`), `drift check` (`make drift-check`), and `drift gate` with mutation testing (`make drift-gate`). `.github/workflows/ci.yml` runs `check_imports.py`, `test.py --format --vet` (Linux + Windows), `ext-probe`, `lsan`, `tsan`, pinned `vlint 0.2.1` (verified by SHA-256), and `bridge-provenance`, intentionally keeping the owner-controlled DRIFT release gate separate.
+`make check` runs local verification including `check-docs` (`tools/check_docs.py`), `vlint` (`make lint`), `tsan` (`make tsan`), `drift check` (`make drift-check`), and `drift gate` with mutation testing (`make drift-gate`). `.github/workflows/ci.yml` delegates to the organization-wide reusable workflow in `radoxv/.github` (`v-library-ci.yml`): every PR runs fast change classification plus `tools/check_docs.py` and the `CHANGELOG.md` guard (`skip-changelog` opt-out), skips heavy native/sanitizer jobs on docs-only PRs, runs Linux/Windows tests, `ext-probe`, `lsan`, `tsan`, pinned `vlint 0.2.1` (SHA-256 verified), and `bridge-provenance` on code PRs, and aggregates into a single required `ci-gate` check — intentionally keeping the owner-controlled DRIFT release gate separate.
 
 This separation reflects two distinct constraints:
 

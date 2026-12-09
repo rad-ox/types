@@ -15,7 +15,7 @@ VMOD_ROOT := $(CURDIR)/.build/vmodules
 MODULE_DIRS := types errors validate resources context clock config realtime
 FMT_TARGETS := base.v $(MODULE_DIRS) examples
 
-.PHONY: vmod-shim test fmt vet lsan tsan lint check-imports ext-probe drift-check drift-gate bridge-provenance check package clean
+.PHONY: vmod-shim test fmt vet lsan tsan lint check-imports check-docs ext-probe drift-check drift-gate bridge-provenance check package clean
 
 vmod-shim:
 	@mkdir -p '$(VMOD_ROOT)'
@@ -91,6 +91,9 @@ lint:
 check-imports:
 	python3 tools/check_imports.py
 
+check-docs:
+	V='$(V)' python3 tools/check_docs.py --check-snippets
+
 drift-check:
 	@test -n '$(DRIFT)' || { echo 'drift not found in PATH' >&2; exit 2; }
 	'$(DRIFT)' check .drift
@@ -111,7 +114,7 @@ drift-gate: vmod-shim
 bridge-provenance:
 	sha256sum -c --quiet bridges/drift_v/PROVENANCE.sha256
 
-check: check-imports ext-probe fmt vet test lsan tsan lint drift-check drift-gate bridge-provenance
+check: check-imports check-docs ext-probe fmt vet test lsan tsan lint drift-check drift-gate bridge-provenance
 
 package:
 	tools/package.sh base '$(VERSION)' '$(EPOCH)' '$(OUT)' $(if $(BIN),'$(BIN)')

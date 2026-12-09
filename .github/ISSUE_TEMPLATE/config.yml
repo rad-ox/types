@@ -4,7 +4,7 @@ contact_links:
     url: 'https://github.com/radoxv/base/security/advisories/new'
     about: Report suspected security vulnerabilities privately.
   - name: Documentation & Support Guide
-    url: 'https://github.com/radoxv/base/blob/main/.github/SUPPORT.md'
+    url: 'https://github.com/radoxv/.github/blob/main/SUPPORT.md'
     about: Check the project docs and local diagnostic commands.
   - name: Sponsor
     url: https://github.com/sponsors/rad-ox

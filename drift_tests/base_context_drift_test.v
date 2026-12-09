@@ -3,7 +3,7 @@ module main
 import drift_v
 import time
 import base.clock
-import base.context as tctx
+import base.context as bctx
 import base.errors
 import x.json2
 
@@ -18,7 +18,7 @@ fn inc_cancel_count(_ int, data voidptr) {
 struct ReentrantRegData {
 mut:
 	calls int
-	reg   &tctx.CancellationRegistration = unsafe { nil }
+	reg   &bctx.CancellationRegistration = unsafe { nil }
 }
 
 fn reentrant_close_cb(_ int, data voidptr) {
@@ -44,7 +44,7 @@ fn run_context_case(mut ctx drift_v.DriftContext, case_id string) ! {
 	op := ctx.when_str(case_id, 'operation')!
 	match op {
 		'context_zero' {
-			z := tctx.Context{}
+			z := bctx.Context{}
 			is_done := z.is_done()
 			mut ok := true
 			mut err_code := ''
@@ -68,17 +68,17 @@ fn run_context_case(mut ctx drift_v.DriftContext, case_id string) ! {
 				mc.destroy()
 			}
 			src := mc.monotonic_source()!
-			mut root := tctx.background_with_clock(src)!
-			opts := tctx.ContextOptions{
+			mut root := bctx.background_with_clock(src)!
+			opts := bctx.ContextOptions{
 				max_callbacks: 4
 				max_children:  4
 			}
-			mut parent, mut p_cancel := tctx.with_deadline(mut root, parent_dl, opts)!
+			mut parent, mut p_cancel := bctx.with_deadline(mut root, parent_dl, opts)!
 			defer {
 				p_cancel.close()
 				parent.destroy()
 			}
-			mut child, mut c_cancel := tctx.with_deadline(mut parent, child_dl, opts)!
+			mut child, mut c_cancel := bctx.with_deadline(mut parent, child_dl, opts)!
 			defer {
 				c_cancel.close()
 				child.destroy()
@@ -92,19 +92,19 @@ fn run_context_case(mut ctx drift_v.DriftContext, case_id string) ! {
 		}
 		'with_timeout' {
 			timeout_ns := ctx.when_int(case_id, 'int_input')!
-			mut root := tctx.background()
-			opts := tctx.ContextOptions{
+			mut root := bctx.background()
+			opts := bctx.ContextOptions{
 				max_callbacks: 4
 				max_children:  4
 			}
 			mut ok := true
 			mut err_code := ''
-			mut child, mut cancel := tctx.with_timeout(mut root, time.Duration(timeout_ns),
+			mut child, mut cancel := bctx.with_timeout(mut root, time.Duration(timeout_ns),
 				opts) or {
 				ok = false
 				err_code = '${errors.code_of(err)}'
 				errors.destroy_error(err)
-				tctx.Context{}, tctx.Cancel{}
+				bctx.Context{}, bctx.Cancel{}
 			}
 			cancel.close()
 			child.destroy()
@@ -115,18 +115,18 @@ fn run_context_case(mut ctx drift_v.DriftContext, case_id string) ! {
 		}
 		'with_cancel_invalid_options' {
 			limit := int(ctx.when_int(case_id, 'int_limit')!)
-			mut root := tctx.background()
-			opts := tctx.ContextOptions{
+			mut root := bctx.background()
+			opts := bctx.ContextOptions{
 				max_callbacks: limit
 				max_children:  limit
 			}
 			mut ok := true
 			mut err_code := ''
-			mut child, mut cancel := tctx.with_cancel(mut root, opts) or {
+			mut child, mut cancel := bctx.with_cancel(mut root, opts) or {
 				ok = false
 				err_code = '${errors.code_of(err)}'
 				errors.destroy_error(err)
-				tctx.Context{}, tctx.Cancel{}
+				bctx.Context{}, bctx.Cancel{}
 			}
 			cancel.close()
 			child.destroy()
@@ -144,12 +144,12 @@ fn run_context_case(mut ctx drift_v.DriftContext, case_id string) ! {
 				mc.destroy()
 			}
 			src := mc.monotonic_source()!
-			mut root := tctx.background_with_clock(src)!
-			opts := tctx.ContextOptions{
+			mut root := bctx.background_with_clock(src)!
+			opts := bctx.ContextOptions{
 				max_callbacks: 4
 				max_children:  4
 			}
-			mut child, mut cancel := tctx.with_timeout(mut root, time.Duration(dl_ns), opts)!
+			mut child, mut cancel := bctx.with_timeout(mut root, time.Duration(dl_ns), opts)!
 			defer {
 				cancel.close()
 				child.destroy()
@@ -166,17 +166,17 @@ fn run_context_case(mut ctx drift_v.DriftContext, case_id string) ! {
 		}
 		'cancel_parent_n_times' {
 			n := int(ctx.when_int(case_id, 'int_input')!)
-			mut root := tctx.background()
-			opts := tctx.ContextOptions{
+			mut root := bctx.background()
+			opts := bctx.ContextOptions{
 				max_callbacks: 4
 				max_children:  4
 			}
-			mut parent, mut p_cancel := tctx.with_cancel(mut root, opts)!
+			mut parent, mut p_cancel := bctx.with_cancel(mut root, opts)!
 			defer {
 				p_cancel.close()
 				parent.destroy()
 			}
-			mut child, mut c_cancel := tctx.with_cancel(mut parent, opts)!
+			mut child, mut c_cancel := bctx.with_cancel(mut parent, opts)!
 			defer {
 				c_cancel.close()
 				child.destroy()
@@ -199,12 +199,12 @@ fn run_context_case(mut ctx drift_v.DriftContext, case_id string) ! {
 		}
 		'unregister_before_cancel' {
 			n := int(ctx.when_int(case_id, 'int_input')!)
-			mut root := tctx.background()
-			opts := tctx.ContextOptions{
+			mut root := bctx.background()
+			opts := bctx.ContextOptions{
 				max_callbacks: 4
 				max_children:  4
 			}
-			mut child, mut cancel := tctx.with_cancel(mut root, opts)!
+			mut child, mut cancel := bctx.with_cancel(mut root, opts)!
 			defer {
 				cancel.close()
 				child.destroy()
@@ -222,12 +222,12 @@ fn run_context_case(mut ctx drift_v.DriftContext, case_id string) ! {
 			})!
 		}
 		'reentrant_close_inside_callback' {
-			mut root := tctx.background()
-			opts := tctx.ContextOptions{
+			mut root := bctx.background()
+			opts := bctx.ContextOptions{
 				max_callbacks: 4
 				max_children:  4
 			}
-			mut child, mut cancel := tctx.with_cancel(mut root, opts)!
+			mut child, mut cancel := bctx.with_cancel(mut root, opts)!
 			defer {
 				cancel.close()
 				child.destroy()
@@ -256,17 +256,17 @@ fn run_context_case(mut ctx drift_v.DriftContext, case_id string) ! {
 				mc.destroy()
 			}
 			src := mc.monotonic_source()!
-			mut root := tctx.background_with_clock(src)!
+			mut root := bctx.background_with_clock(src)!
 			defer {
 				root.destroy()
 			}
-			mut parent, mut p_cancel := tctx.with_deadline_bounded(mut root, parent_dl,
+			mut parent, mut p_cancel := bctx.with_deadline_bounded(mut root, parent_dl,
 				lim, lim)!
 			defer {
 				p_cancel.close()
 				parent.destroy()
 			}
-			mut child, mut c_cancel := tctx.with_timeout_bounded(mut parent, time.Duration(child_timeout),
+			mut child, mut c_cancel := bctx.with_timeout_bounded(mut parent, time.Duration(child_timeout),
 				lim, lim)!
 			defer {
 				c_cancel.close()
@@ -281,14 +281,14 @@ fn run_context_case(mut ctx drift_v.DriftContext, case_id string) ! {
 		}
 		'with_cancel_bounded' {
 			lim := int(ctx.when_int(case_id, 'int_limit')!)
-			mut root := tctx.background()
+			mut root := bctx.background()
 			mut ok := true
 			mut err_code := ''
-			mut child, mut cancel := tctx.with_cancel_bounded(mut root, lim, lim) or {
+			mut child, mut cancel := bctx.with_cancel_bounded(mut root, lim, lim) or {
 				ok = false
 				err_code = '${errors.code_of(err)}'
 				errors.destroy_error(err)
-				tctx.Context{}, tctx.Cancel{}
+				bctx.Context{}, bctx.Cancel{}
 			}
 			cancel.close()
 			child.destroy()

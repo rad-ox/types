@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         For suspected vulnerabilities, follow [SECURITY.md](https://github.com/rad-ox/types/blob/main/SECURITY.md)
-        and report privately. Remove credentials, private paths, and personal data from logs and fixtures.
+        and report privately. Remove secrets or credentials from logs and fixtures.
   - type: input
     id: component
     attributes:

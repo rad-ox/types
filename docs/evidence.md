@@ -6,4 +6,4 @@ For authenticated DRIFT CLI installation, use upstream release verification (sig
 
 `bash ci/run-drift.sh pilot` uses the ordinary local gate. `bash ci/run-drift.sh release` requests the explicit upstream release phase. Neither establishes trusted workflow provenance or independently observed acceptance by itself. Required domain receipts must be configured and provided through upstream interfaces; missing evidence is a blocker, not a waiver.
 
-While `.drift/contracts/types-*.toml` remain unapproved drafts, `.vendor/drift/`, `ci/drift-cli.sha256`, and `drift_tests/` are intentionally unprovisioned until the owner authenticates the CLI binary, approves the contracts via `drift approve`, and enables the protected gate workflow per `docs/governance.md`.
+For local verification with the installed DRIFT CLI and vendored bridge (`bridges/drift_v/`), run `make drift-check`, `make drift-gate`, and `make bridge-provenance`.

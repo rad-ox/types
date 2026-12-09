@@ -1,19 +1,43 @@
-## Change and scope
-## Evidence (tests / DRIFT case IDs / benchmark)
-## Behaviour changes proposed? (owner review required)
-## Security / lifetime / compatibility / profile impact
-- [ ] No weakened tests or self-approved contracts
-- [ ] No fabricated or stale evidence
-- [ ] Native CI and applicable gate results linked
+## Summary & linked issue
 
-### API review
-- [ ] Native V/vlib first; public verbs follow `docs/api-design.md`.
-- [ ] Absence, error, lifecycle, mutation, cost and concurrency are documented where applicable.
-- [ ] New interfaces are justified by real consumers; no conceptual edge becomes an import without review.
-- [ ] Actual negative cases, independent oracle and failing seeds preserved; DRIFT approval remains owner-controlled.
+<!-- Explain what changed and why. Link related issues (e.g. Fixes #123) and call out any intentional behaviour changes. -->
 
-### Build and publication hygiene
-- [ ] `v fmt -verify` and `v vet` produce no diagnostics (`python tools/test.py --format --vet`).
-- [ ] No external runtime dependencies added; `v.mod` and the binary version (if any) agree.
-- [ ] For manual-memory changes, validated the `-gc none` build and applicable ASan/LSan/UBSan checks.
-- [ ] I have the right to submit this work and license the contribution under MIT.
+## Affected surface
+
+- [ ] `types` (root module)
+- [ ] `types.errors`
+- [ ] `types.validate`
+- [ ] `types.resources`
+- [ ] `types.context`
+- [ ] `types.clock`
+- [ ] `types.config`
+- [ ] `types.realtime`
+- [ ] Build, Tools & CI (`Makefile`, `tools/`, `.github/`)
+- [ ] DRIFT Contracts (`.drift/`, `drift_tests/`)
+- [ ] Documentation (`*.md`, `docs/`)
+
+## Engineering & Compatibility Checklist
+
+- [ ] Zero external runtime dependencies and acyclic DAG preserved (`make check-imports`).
+- [ ] Fail-closed defaults and error atomicity preserved.
+- [ ] Manual-memory safety under `-gc none` verified (`make lsan` passes with 0 leaks on Linux).
+- [ ] `v fmt -verify` and `v vet` produce no diagnostics.
+- [ ] Docs and DRIFT contracts updated where behaviour changed (no weakened tests or unapproved contract edits).
+
+## Local validation
+
+```bash
+make check-imports
+make ext-probe
+make fmt
+make vet
+make test
+make lsan
+make bridge-provenance
+# When DRIFT and vlint are available:
+make check
+```
+
+## License
+
+- [ ] I confirm that this contribution is submitted under the MIT License as set out in [`LICENSE`](../LICENSE) and [`CONTRIBUTING.md`](../CONTRIBUTING.md).

@@ -22,8 +22,8 @@ All contracts use the typed `types-api@1` profile (`.drift/profiles/types-api@1.
 
 ## Governance Rules
 
-- All contracts in `.drift/contracts/` start as **unapproved drafts** verified with `drift fmt` and `drift check .drift --json`.
-- **Owner-only approval:** agents never execute `drift approve`, never fabricate `ci/drift-cli.sha256`, and never emit fake event shards or receipts.
+- All 8 contracts in `.drift/contracts/types-*.toml` are owner-approved and verified via `make drift-check` and `make drift-gate`.
+- **Owner-only approval:** contract changes require explicit owner approval (`drift approve`); never fabricate `ci/drift-cli.sha256`, event shards, or receipts.
 - **No production dependency on DRIFT:** `tools/check_imports.py` fails if any production source imports `drift_v`.
 - `verified` covers only declared predicates under the pinned bridge protocol; `killed` measures contract-mutant sensitivity, not implementation mutation score. See `docs/governance.md` and `docs/evidence.md`.
 

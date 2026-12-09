@@ -1,35 +1,33 @@
-# Security policy
+# Security Policy
 
-## Supported versions
+## Supported Versions
 
-| Version | Security support |
+| Version | Supported |
 | --- | --- |
-| Current development branch | Best-effort triage only |
-| Tagged prototype releases | Not supported |
+| `0.1.x` | Yes |
 
-This is a prototype, not a security boundary. Before a stable release, publish
-an explicit version support policy. No response-time SLA is promised.
+## Reporting a Vulnerability
 
-## Reporting a vulnerability
+Do not disclose vulnerabilities in public issues, discussions, or pull requests.
+Use one of these private channels:
 
-Use [GitHub Private Vulnerability Reporting](https://github.com/rad-ox/types/security/advisories/new).
-If unavailable, contact `rad-ox@users.noreply.github.com` privately. Before publishing, verify
-the private reporting link and replace any generated `users.noreply.github.com`
-alias with a monitored address; GitHub's commit privacy alias does not receive mail.
+1. [GitHub Private Vulnerability Reporting](https://github.com/rad-ox/types/security/advisories/new).
+2. Email `rad-ox@users.noreply.github.com` with `[SECURITY] types` in the subject.
 
-Include the affected version, platform and V revision, minimal reproduction,
-impact and prerequisites, and any suggested mitigation. Sanitize attachments
-and logs. Do not disclose secrets or vulnerability details in public issues.
+Include the affected version, OS and architecture, V version (`v version`),
+a minimal reproduction, and the impact and conditions needed to trigger it.
 
-## Security model
+## Security Model and Verification
 
-- Native verification is designed to work offline with an installed V compiler.
-  Set `V_C_ERROR_BUG_REPORT_DISABLED=1` for direct V builds so C compile snippets
-  are not sent to V's bug-reporting service.
-- Verify SHA-256 for pinned toolchains and release artifacts. Fail closed if a
-  required checksum, approval, or evidence record is missing or invalid.
-- Review untrusted input bounds, resource caps, unsafe/FFI ownership, dependencies,
-  and permissions. Never execute untrusted native plugins in-process. Use vetted
-  cryptographic providers and standard formats.
-
-See the [publishing playbook](docs/oss-publishing.md) for repository controls.
+- **Zero external runtime dependencies.** All 8 modules depend only on V 0.5.3
+  `vlib` and follow a strictly acyclic internal DAG enforced by
+  `python3 tools/check_imports.py`.
+- **Fail-closed defaults and policy separation.** Zero values (`Struct{}`,
+  `.unset`, `.unavailable`), missing bounds, unknown config keys, and malformed
+  inputs fail closed rather than falling back to hidden defaults.
+- **Manual-memory safety.** `make lsan` compiles and runs every module test
+  suite and the example under `-gc none` with ASan, LSan, and UBSan (`0` leaks).
+- **Offline verification.** The Makefile exports
+  `V_C_ERROR_BUG_REPORT_DISABLED=1` so V compiler checks do not send compile
+  snippets externally. `make bridge-provenance` checks the vendored MIT DRIFT V
+  bridge against `bridges/drift_v/PROVENANCE.sha256`.

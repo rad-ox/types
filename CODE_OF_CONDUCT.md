@@ -1,15 +1,30 @@
 # Code of Conduct
 
-Discuss designs, code, tests, and evidence on their merits. Explain trade-offs,
-give actionable feedback, welcome questions, and respect different levels of
-experience. Do not harass, discriminate, threaten, publish private information,
-or retaliate against someone who raises a concern.
+## Our Pledge
 
-Report conduct concerns privately to `rad-ox@users.noreply.github.com` (the maintainer must
-replace this with a monitored address before publishing). Do not post conduct
-reports or personal details in public issues. See [SECURITY.md](SECURITY.md) for
-software vulnerabilities.
+We want `types` to be a welcoming, respectful, and harassment-free project for
+everyone, regardless of background, identity, or level of experience. These
+expectations apply in project spaces, including issues, pull requests, code
+reviews, and discussions.
 
-Maintainers will review reports discreetly and may remove content, limit
-participation, or bar repeat or serious offenders. Where possible, a maintainer
-not involved in the incident should review the report.
+## Expected Behaviour
+
+- Discuss technical disagreements using evidence and reproducible examples.
+- Critique code and proposals, not the people who wrote them.
+- Respect different experience levels, viewpoints, and ways of working.
+- Acknowledge mistakes and work together to correct them.
+
+## Unacceptable Behaviour
+
+- Harassment, threats, discrimination, personal attacks, or sustained disruption.
+- Sharing someone else's private information without their permission.
+- Deliberately submitting harmful code or concealing its purpose.
+
+## Reporting and Enforcement
+
+Report conduct concerns privately to `rad-ox@users.noreply.github.com`.
+Include relevant links and enough context to understand what happened.
+Maintainers will review reports fairly and handle them with discretion.
+They may remove content, restrict participation, or ban participants, depending
+on the severity or recurrence of the behaviour. Report software vulnerabilities
+through [SECURITY.md](SECURITY.md) instead.

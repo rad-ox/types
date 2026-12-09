@@ -1,23 +1,17 @@
-# V6
-
-## V6.1 — OSS hardening and packaging
-
-- Add a community/governance kit, issue forms, optional Sponsors setup, and GitHub hardening dry runs.
-- Disable V compile reports during native checks and fail CI on vet diagnostics.
-- Add reproducible release packaging with inner and outer SHA-256 manifests.
-- Accept optional GitHub owner, sponsor, and copyright metadata when generating projects.
-- Make the bundled fixtures and all 14 profiles leak-free under `-gc none`; compile tests with `-skip-running` and run each sanitized binary directly.
-
-## V6 template
-
-- Adopt Design Standard 0.2; separate native forms, patterns and shared candidates.
-- State-aware model with widened oracle; stable error codes; pilot/release phase split.
-- Local import audit and API review checklist.
-- Ring pilot brief; no production ring implementation.
-
 # Changelog
 
-## V5 template
-- Model-based and metamorphic starter tests; profile-specific examples.
-- Five draft DRIFT cases, retained run evidence, owner-pinned CLI digest.
-- Native test discovery and generator self-tests.
+User-visible changes, newest release first.
+
+## 0.1.0 — 2026-12-08
+
+Initial open-source release under the MIT License.
+
+- `types`: verified domain value types (`TypedId[T]`, `PositiveInt`, `NonEmptyString`, `NonEmptyArray[T]`, `Range[T]`, `Bounded[T]`, `Validated[T]`).
+- `types.errors`: structured `IError` values, semantic `Code` categories, policy-driven field redaction, causal wrapping, and bounded `ErrorGroup`.
+- `types.validate`: boundary `Violation`/`ViolationView`, fail-closed bounded `Report`, `Rule[T]`, metered `ValidationContext`, and `CrossFieldRule[T]`.
+- `types.resources`: explicit `Limit`/`Limits`, `Cost`, atomic `Quota`, hierarchical `Budget` with rollback, and single-owner `Lease`.
+- `types.context`: zero-allocation monotonic `Context`, idempotent `Cancel`, `MonotonicClockRef`, and reentrancy-safe `CancellationRegistration`.
+- `types.clock`: civil `SystemClock`, domain-tagged `MonotonicClock`, non-regressing `ManualClock`, offset/precision-preserving RFC3339 `Timestamp`, and context-aware `sleep`/`wait_until`.
+- `types.config`: explicit-precedence `SourceSpec`/`Source` (`memory`, `file`, `env`, `args`), fail-closed `Schema`, redacted immutable `Snapshot`, and atomic `Watcher` (`open_watcher`, `reload`, `wait_change`).
+- `types.realtime`: fail-closed `ExecutionProfile`, domain-checked `Deadline`, bounded `TimingReport`, and `measure`/`measure_with_budget`.
+- Verified under V 0.5.3 (GC default and `-gc none` with 0 leaks under ASan/LSan/UBSan), `vlint` policy checks, and 8 DRIFT behaviour contracts.

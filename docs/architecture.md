@@ -1,6 +1,6 @@
 # Architecture — `rad-ox/types`
 
-`rad-ox/types` is the zero-dependency root repository of the V6 ecosystem (`repo_cohort == "types"`). It provides eight foundational modules with **0 external runtime dependencies** (only V 0.5.3 `vlib`) and a strictly acyclic internal import DAG.
+`rad-ox/types` is a zero-dependency V foundation library providing eight modules with **0 external runtime dependencies** (only V 0.5.3 `vlib`) and a strictly acyclic internal import DAG.
 
 ## 1. Repository Layout
 
@@ -16,7 +16,7 @@ clock/                      # Layer 2: `types.clock` (SystemClock, MonotonicCloc
 config/                     # Layer 2: `types.config` (SourceSpec/Source, Schema, immutable Snapshot, atomic Watcher)
 realtime/                   # Layer 3: `types.realtime` (ExecutionProfile, Deadline, TimingReport, measure — no bench dep)
 docs/
-  api-design.md             # Design Standard 0.2 (canonical baseline)
+  api-design.md             # API design conventions and checklist
   architecture.md           # This document
   ownership-lifetime.md     # GC default & -gc none ownership, error atomicity, time/budget invariants
   laws.md                   # Mathematical laws and compliance suites per module
@@ -24,9 +24,9 @@ docs/
   testing.md                # Verification strategy
   modules/                  # Per-module public API & invariant specifications (8 files)
 .drift/
-  config.toml               # Unapproved area config (owner-sealed separately)
-  profiles/types-api@1.toml # Typed domain profile (unapproved draft)
-  contracts/types-*.toml    # 8 unapproved draft behavioural contracts
+  config.toml               # Area configuration
+  profiles/types-api@1.toml # Typed domain profile
+  contracts/types-*.toml    # 8 owner-approved behavioural contracts
 vlint.toml                  # Fail-closed vlint policy (gc_none = true, v_version = "0.5.3")
 examples/                   # Minimal compilable usage examples
 tools/                      # Dev-only audit/test scripts (never imported in production)
@@ -64,12 +64,12 @@ Layer 0:  types          ──► (vlib: math)
 - Custom/simulated clocks pass a zero-allocation borrowed `context.MonotonicClockRef` (`now_fn fn (voidptr) u64`, `user_data voidptr`, `domain_id u64`). Both `clock.MonotonicClock.monotonic_source()` and `clock.ManualClock.monotonic_source()` return `context.MonotonicClockRef` without introducing an import cycle.
 
 ### B. Clean `realtime` boundary with zero `bench` dependency
-In the conceptual V6 registry (`V_Ecosistema_Industriale_v6_registry.json`), `realtime` has `owner: "resources"`, `disposition: "feature"`, and conceptual link `bench`. Packaging decision in `rad-ox/types`:
+Packaging decisions in `rad-ox/types`:
 - `realtime` is packaged as dedicated submodule `types.realtime` (keeping `types.resources` free of clock/timing dependencies while depending downward on `types.clock`, `types.context`, `types.resources`, and `types.errors`).
-- `types.realtime` has **0 import of `bench`**. Future `bench` sits downstream and imports `types.realtime`.
+- `types.realtime` has **0 import of `bench`**. Benchmarking packages sit downstream and import `types.realtime`.
 - `TimingReport.is_wcet_certified()` unconditionally returns `false`.
 
-### C. Measured `vlib` gaps justifying new APIs (Design Standard 0.2 Rule 1)
+### C. Measured `vlib` gaps justifying new APIs
 All modules follow native-first (`?T`, `!T`, `IError`, `[]T`, `time.Duration`, `time.Time`). New APIs exist only where pinned V 0.5.3 `vlib` has verified gaps against the contract or `-gc none` 0-leak requirement:
 1. **`types.context` vs `vlib/context` (explicit native-first exception):** `vlib/context.with_deadline` uses wall clock (`time.now()`), spawns unstoppable `time.sleep` background threads, lacks `remaining()` and `CancellationRegistration.close()`, and leaks under `-gc none`. Importing both vlib `context` and `types.context` in the same file requires an explicit alias (`import types.context as tctx`).
 2. **`types.clock.parse` vs `vlib/time.parse_rfc3339`:** `vlib/time.parse_rfc3339` allocates an unfreeable `&Location` for non-UTC offsets under `-gc none`. `types.clock.Timestamp` stores `offset_minutes`, `offset_kind` (including `-00:00` as `.unknown_local`), and `frac_digits` inline as private value fields with a pure byte-level RFC3339 parser/formatter.

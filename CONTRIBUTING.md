@@ -1,43 +1,55 @@
-# Contributing
+# Contributing to types
 
-## Local verification
+Bug fixes, API improvements, tests, and documentation are welcome. For bug
+reports or proposals, use the [issue tracker](https://github.com/rad-ox/types/issues).
+Keep pull requests focused and include what changed, why, and which checks you
+ran. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
-**Native checks** need V and Python, not the DRIFT CLI.
+## Local Validation
+
+### Standard (no DRIFT CLI required)
 
 ```sh
 export V_C_ERROR_BUG_REPORT_DISABLED=1
-make fmt vet          # v fmt -verify and v vet
-python3 tools/check_imports.py
-python3 tools/test.py  # native tests and examples
+make check-imports
+make ext-probe
+make fmt
+make vet
+make test
+make lsan
+make bridge-provenance
 ```
 
-`python3 tools/test.py --format --vet` runs the same native checks as CI,
-except for the separate import audit. `v vet` must emit no diagnostics, even
-when its exit status is zero.
+`python3 tools/test.py --format --vet` runs formatting, vet, unit/law tests,
+and examples. `v vet` must emit no diagnostics, even when its exit status is
+zero.
 
-**Full DRIFT contract gate:** follow [testing](docs/testing.md) and
-[governance](docs/governance.md) to install and authenticate the pinned CLI,
-prepare the contract, obtain owner approval, and run `bash ci/run-drift.sh pilot`
-or `bash ci/run-drift.sh release` as appropriate. Do not approve on someone
-else's behalf. Once the trusted CLI is installed, configure the local merge driver:
+### Full contract-gated suite (requires DRIFT and vlint)
+
+```sh
+make check
+```
+
+To opt in to the merge driver selected for DRIFT TOML files in
+[`.gitattributes`](.gitattributes), configure it in your clone:
 
 ```sh
 git config merge.drift.driver "drift merge %O %A %B"
 ```
 
-## Engineering standards
+## Engineering Standards
 
-- Keep changes small, prefer native V/vlib and preserve zero external runtime
-  dependencies. Explain contract changes and add regressions before optimizing.
-- Fail closed on invalid input or missing required evidence; preserve negative
-  cases and independently review unsafe/FFI and concurrency changes.
-- For manual-memory builds, document allocation ownership and lifetimes, and
-  run `make lsan` (ASan/LSan/UBSan) on supported Linux toolchains.
-- Update documentation and changelog when behavior changes. Keep `v.mod`, any
-  binary's `--version`, and the release tag in parity.
-- Before pushing, check Git authorship and use a personal GitHub `noreply`
-  address where appropriate, not a corporate address. Never include credentials,
-  private paths, or personal data in fixtures, logs, or commit history.
+- Keep zero external runtime dependencies (`v.mod`) and preserve the acyclic
+  internal DAG enforced by `tools/check_imports.py`.
+- Keep policy explicit and fail closed. Do not embed hidden defaults for bounds,
+  redaction text, config precedence, or profiles.
+- Preserve `-gc none` ownership and lifetime discipline. Release owned
+  allocations on error paths as well as success paths, and verify `make lsan`
+  reports 0 leaks on Linux.
+- Update documentation, changelog, and relevant DRIFT contracts when public
+  behaviour changes.
 
-By submitting a contribution, you confirm that you have the right to submit it
-and license it under the project's [MIT license](LICENSE).
+## License of Contributions
+
+By submitting a patch or pull request, you agree to license your contribution
+under the [MIT License](LICENSE).

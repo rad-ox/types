@@ -459,7 +459,7 @@ fn test_base_config_contract() {
 	]
 	drift_v.run_drift_case(drift_v.RunOptions{
 		contract: 'base-config'
-		test:     'drift_tests.base_config_drift_test#test_base_config_contract'
+		test:     'tools.drift.tests.base_config_drift_test#test_base_config_contract'
 		cases:    cases
 	}, fn (mut ctx drift_v.DriftContext) ! {
 		for case_id in ctx.cases {

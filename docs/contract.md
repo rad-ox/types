@@ -1,6 +1,6 @@
 # Behaviour Contracts and DRIFT Assurance
 
-DRIFT schema `0.3` is the sole authoritative source for approved behavioural contracts (pinned CLI `0.14.1`, pinned source revision in `.drift-revision`). `README.md` and `docs/modules/*.md` explain the API; they never override approved contracts.
+DRIFT schema `0.3` is the sole authoritative source for approved behavioural contracts (pinned CLI `0.14.1`, pinned source revision in `tools/drift/revision`). `README.md` and `docs/modules/*.md` explain the API; they never override approved contracts.
 
 ## Contract Plan (8 Modules)
 
@@ -23,7 +23,7 @@ All contracts use the typed `types-api@1` profile (`.drift/profiles/types-api@1.
 ## Governance Rules
 
 - All 8 contracts in `.drift/contracts/base-*.toml` require current owner approval and verification via `make drift-check` and `make drift-gate`.
-- **Owner-only approval:** contract changes require explicit owner approval (`drift approve`); never fabricate `ci/drift-cli.sha256`, event shards, or receipts.
+- **Owner-only approval:** contract changes require explicit owner approval (`drift approve`); never fabricate `tools/drift/cli.sha256`, event shards, or receipts.
 - **No production dependency on DRIFT:** `tools/check_imports.py` fails if any production source imports `drift_v`.
 - `verified` covers only declared predicates under the pinned bridge protocol; `killed` measures contract-mutant sensitivity, not implementation mutation score. See `docs/governance.md` and `docs/evidence.md`.
 

@@ -193,7 +193,7 @@ fn test_base_resources_contract() ! {
 	]
 	outcome := drift_v.run_drift_case(drift_v.RunOptions{
 		contract: 'base-resources'
-		test:     'drift_tests.base_resources_drift_test#test_base_resources_contract'
+		test:     'tools.drift.tests.base_resources_drift_test#test_base_resources_contract'
 		cases:    cases
 	}, fn (mut ctx drift_v.DriftContext) ! {
 		for cid in ctx.cases {

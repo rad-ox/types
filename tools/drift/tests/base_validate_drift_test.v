@@ -255,7 +255,7 @@ fn test_base_validate_contract() ! {
 	]
 	outcome := drift_v.run_drift_case(drift_v.RunOptions{
 		contract: 'base-validate'
-		test:     'drift_tests.base_validate_drift_test#test_base_validate_contract'
+		test:     'tools.drift.tests.base_validate_drift_test#test_base_validate_contract'
 		cases:    cases
 	}, fn (mut ctx drift_v.DriftContext) ! {
 		for cid in ctx.cases {

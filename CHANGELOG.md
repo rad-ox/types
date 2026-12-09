@@ -4,6 +4,8 @@ User-visible changes, newest release first.
 
 ## [Unreleased]
 
+- Consolidated DRIFT/CI tooling and secondary pins under `tools/` (`tools/v-commit`, `tools/drift/{cli-version,revision,run-drift.sh,run-pr-tests.sh,bridges,tests}`), removed unused `.v.mod.stop`, fixed the stale `toolchain.lock` comment in `Makefile`, and aligned `.gitattributes` LF rules with `.editorconfig`.
+
 ## 0.2.0 — 2026-12-09
 
 - Renamed `rad-ox/types` to `radoxv/base`. The `base.v` root groups eight sibling submodules: `base.types`, `base.errors`, `base.validate`, `base.resources`, `base.context`, `base.clock`, `base.config`, and `base.realtime`. Update import paths and use `import base.context as bctx` when also importing vlib `context`.

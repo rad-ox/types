@@ -326,7 +326,7 @@ fn test_base_types_contract() ! {
 	]
 	outcome := drift_v.run_drift_case(drift_v.RunOptions{
 		contract: 'base-types'
-		test:     'drift_tests.base_types_drift_test#test_base_types_contract'
+		test:     'tools.drift.tests.base_types_drift_test#test_base_types_contract'
 		cases:    cases
 	}, fn (mut ctx drift_v.DriftContext) ! {
 		for cid in ctx.cases {

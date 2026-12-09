@@ -318,7 +318,7 @@ fn test_base_context_contract() {
 	]
 	drift_v.run_drift_case(drift_v.RunOptions{
 		contract: 'base-context'
-		test:     'drift_tests.base_context_drift_test#test_base_context_contract'
+		test:     'tools.drift.tests.base_context_drift_test#test_base_context_contract'
 		cases:    cases
 	}, fn (mut ctx drift_v.DriftContext) ! {
 		for case_id in ctx.cases {

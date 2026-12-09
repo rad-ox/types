@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        For suspected vulnerabilities, follow [SECURITY.md](https://github.com/radoxv/base/blob/main/SECURITY.md)
+        For suspected vulnerabilities, follow [SECURITY.md](https://github.com/radoxv/base/blob/main/.github/SECURITY.md)
         and report privately. Remove secrets or credentials from logs and fixtures.
   - type: input
     id: component

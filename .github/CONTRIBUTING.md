@@ -31,7 +31,7 @@ make check
 ```
 
 To opt in to the merge driver selected for DRIFT TOML files in
-[`.gitattributes`](.gitattributes), configure it in your clone:
+[`.gitattributes`](../.gitattributes), configure it in your clone:
 
 ```sh
 git config merge.drift.driver "drift merge %O %A %B"
@@ -52,4 +52,4 @@ git config merge.drift.driver "drift merge %O %A %B"
 ## License of Contributions
 
 By submitting a patch or pull request, you agree to license your contribution
-under the [MIT License](LICENSE).
+under the [MIT License](../LICENSE).

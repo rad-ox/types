@@ -1,4 +1,5 @@
 .drift/**/*.toml merge=drift
 *.v text eol=lf
-scripts/*.sh text eol=lf
+Makefile text eol=lf
+tools/*.sh text eol=lf
 ci/*.sh text eol=lf

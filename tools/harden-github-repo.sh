@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-    printf '%s\n' 'Usage: scripts/harden-github-repo.sh --repo OWNER/REPO [--branch NAME] [--ci-check CONTEXT]' \
+    printf '%s\n' 'Usage: tools/harden-github-repo.sh --repo OWNER/REPO [--branch NAME] [--ci-check CONTEXT]' \
         '       [--admin-bypass] [--discussions] [--keep-wiki] [--keep-projects] [--dry-run]'
 }
 die() { printf '%s\n' "$*" >&2; usage >&2; exit 1; }

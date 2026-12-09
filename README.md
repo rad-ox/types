@@ -131,6 +131,7 @@ make check             # full gate: imports, ext-probe, fmt, vet, test, lsan, ts
 
 ```sh
 make check-imports     # enforce acyclic internal DAG and strict vlib-only allow-list
+make check-docs        # verify version parity, Markdown links, DRIFT counts, and Quick Start V snippet
 make ext-probe         # verify external VMODULES consumer imports (GC default and -gc none)
 make fmt               # verify V formatting
 make vet               # reject any v vet diagnostic
@@ -145,12 +146,12 @@ make bridge-provenance # verify SHA-256 digests of vendored bridges/drift_v
 
 </details>
 
-GitHub Actions CI runs native checks on Linux and Windows plus Linux `ext-probe`, `lsan`, `tsan`, pinned `vlint 0.2.1`, and `bridge-provenance`.
+GitHub Actions CI uses the organization-wide reusable workflow in [`radoxv/.github`](https://github.com/radoxv/.github) (`v-library-ci.yml`): docs-only PRs run `check_docs.py` + `CHANGELOG.md` checks in seconds without spinning up native/sanitizer jobs, while code PRs run Linux/Windows tests, `ext-probe`, `lsan`, `tsan`, pinned `vlint 0.2.1`, and `bridge-provenance` under a single `ci-gate`.
 
 ## Community & Support
 
-- [Contributing](.github/CONTRIBUTING.md) · [Code of Conduct](.github/CODE_OF_CONDUCT.md)
-- [Support](.github/SUPPORT.md) · [Security Reporting](.github/SECURITY.md) · [Changelog](CHANGELOG.md)
+- [Contributing](https://github.com/radoxv/.github/blob/main/CONTRIBUTING.md) · [Code of Conduct](https://github.com/radoxv/.github/blob/main/CODE_OF_CONDUCT.md)
+- [Support](https://github.com/radoxv/.github/blob/main/SUPPORT.md) · [Security Reporting](.github/SECURITY.md) · [Changelog](CHANGELOG.md)
 - Sponsor development on GitHub Sponsors: [rad-ox](https://github.com/sponsors/rad-ox)
 
 ## License

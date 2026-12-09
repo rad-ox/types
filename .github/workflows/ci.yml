@@ -13,69 +13,15 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  V_C_ERROR_BUG_REPORT_DISABLED: "1"
-
 jobs:
-  native:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: vlang/setup-v@663cc08827d1fc0532ee755b4dedbb183c11d06a
-        with:
-          version-file: .v-version
-      - run: v version
-      - name: Verify reported V version
-        shell: bash
-        run: |
-          expected=$(cat .v-version)
-          v version | grep -F "V ${expected}"
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-        with:
-          python-version: "3.12"
-      - run: python tools/check_imports.py
-      - run: python tools/test.py --format --vet
-
-  linux-quality:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: vlang/setup-v@663cc08827d1fc0532ee755b4dedbb183c11d06a
-        with:
-          version-file: .v-version
-      - name: Verify reported V version
-        shell: bash
-        run: |
-          expected=$(cat .v-version)
-          v version | grep -F "V ${expected}"
-      - name: External VMODULES import probe (GC default and -gc none)
-        run: make ext-probe
-      - name: ASan/LSan/UBSan leak-free verification under -gc none
-        run: make lsan
-      - name: ThreadSanitizer data-race verification under -gc none
-        run: make tsan
-      - name: Static policy check (vlint 0.2.1 pinned SHA-256)
-        shell: bash
-        run: |
-          set -euo pipefail
-          vlint_ver="0.2.1"
-          vlint_sha="60839bb64980a591a4cccb55dc84ce1a0a1b90ac506e34e27cfa86a92239617b"
-          tmp="$(mktemp -d)"
-          trap 'rm -rf "$tmp"' EXIT
-          curl -fsSL -o "$tmp/vlint.tar.gz" \
-            "https://github.com/rad-ox/vlint/releases/download/v${vlint_ver}/vlint-${vlint_ver}-linux-x64.tar.gz"
-          echo "${vlint_sha}  $tmp/vlint.tar.gz" | sha256sum -c -
-          tar -xzf "$tmp/vlint.tar.gz" -C "$tmp"
-          VLINT="$tmp/vlint-${vlint_ver}-linux-x64/bin/vlint" make lint
-      - name: Verify vendored DRIFT bridge provenance
-        run: make bridge-provenance
+  ci:
+    uses: radoxv/.github/.github/workflows/v-library-ci.yml@main
+    with:
+      vlint_version: '0.2.1'
+      vlint_sha256: '60839bb64980a591a4cccb55dc84ce1a0a1b90ac506e34e27cfa86a92239617b'
+      run_ext_probe: true
+      run_lsan: true
+      run_tsan: true
+      run_vlint: true
+      run_bridge_provenance: true
+      run_windows: true

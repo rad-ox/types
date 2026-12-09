@@ -29,11 +29,13 @@
 
 ```bash
 make check-imports
+make check-docs
 make ext-probe
 make fmt
 make vet
 make test
 make lsan
+make tsan
 make bridge-provenance
 # When DRIFT and vlint are available:
 make check
@@ -41,4 +43,4 @@ make check
 
 ## License
 
-- [ ] I confirm that this contribution is submitted under the MIT License as set out in [LICENSE](../LICENSE) and [CONTRIBUTING.md](CONTRIBUTING.md).
+- [ ] I confirm that this contribution is submitted under the MIT License as set out in [LICENSE](../LICENSE) and [CONTRIBUTING.md](https://github.com/radoxv/.github/blob/main/CONTRIBUTING.md).

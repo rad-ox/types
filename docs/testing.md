@@ -7,6 +7,7 @@ Verification separates fast native tests, `-gc none` sanitizer leak checks, stat
 | Command | Scope | Pass criterion |
 |---|---|---|
 | `make check-imports` (`python3 tools/check_imports.py`) | `base.v` and production `.v` files across the eight submodules and `examples/` | 0 import cycles, 0 `drift_v` production imports, only internal DAG + `vlib` |
+| `make check-docs` (`python3 tools/check_docs.py --check-snippets`) | `v.mod`, `base.v`, `.v-version`, `vlint.toml`, `.github/workflows/ci.yml`, `README.md`, `CHANGELOG.md`, `docs/`, `.github/` | Version/SHA-256/DRIFT count parity, 0 broken internal Markdown links, README Quick Start snippet compiles under `-W -gc none`; on PRs also enforces `CHANGELOG.md` update unless `skip-changelog` label is present |
 | `make fmt` | `base.v`, all eight submodule directories, and `examples/` | 0 formatting diffs (`v fmt -verify`) |
 | `make vet` | `base.v`, all eight submodule directories, and `examples/` | 0 diagnostics (empty stdout/stderr) |
 | `make test` (`python3 tools/test.py`) | Native `*_test.v` files across all submodules + `examples/**/main.v` (GC default) | All unit, boundary, negative, model, and law tests pass; examples exit 0 |

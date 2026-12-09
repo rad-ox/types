@@ -254,9 +254,18 @@ def check_changelog_guard(root: Path, base_ref: str, skip: bool, errors: list[st
         errors.append('CHANGELOG.md: file missing')
         return
     cl_txt = read_text(cl)
-    m = re.search(r'^##\s+\[Unreleased\]\s*\n(.*?)(?:^##\s+|\Z)', cl_txt, re.M | re.S)
-    if not m or not re.search(r'^\s*[-*]\s+\S', m[1], re.M):
-        errors.append('CHANGELOG.md: `## [Unreleased]` section must contain at least one bullet entry')
+    _, vmod_ver = parse_vmod(root)
+    unreleased_m = re.search(r'^##\s+\[Unreleased\]\s*\n(.*?)(?:^##\s+|\Z)', cl_txt, re.M | re.S)
+    has_unreleased_bullet = bool(unreleased_m and re.search(r'^\s*[-*]\s+\S', unreleased_m[1], re.M))
+    has_release_bullet = False
+    if vmod_ver:
+        rel_pat = r'^##\s+' + re.escape(vmod_ver) + r'\b[^\n]*\n(.*?)(?:^##\s+|\Z)'
+        rel_m = re.search(rel_pat, cl_txt, re.M | re.S)
+        has_release_bullet = bool(rel_m and re.search(r'^\s*[-*]\s+\S', rel_m[1], re.M))
+    if not has_unreleased_bullet and not has_release_bullet:
+        errors.append(
+            f'CHANGELOG.md: must contain at least one bullet under `## [Unreleased]` or `## {vmod_ver or "<version>"}`'
+        )
 
 
 def main() -> int:

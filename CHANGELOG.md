@@ -4,11 +4,13 @@ User-visible changes, newest release first.
 
 ## [Unreleased]
 
+## 0.2.0 — 2026-12-09
+
 - Renamed `rad-ox/types` to `radoxv/base`. The `base.v` root groups eight sibling submodules: `base.types`, `base.errors`, `base.validate`, `base.resources`, `base.context`, `base.clock`, `base.config`, and `base.realtime`. Update import paths and use `import base.context as bctx` when also importing vlib `context`.
 - Refined API ergonomics with checked value access (`PositiveInt.checked_value`), `errors.format_safe`/`destroy_fields`, `validate.run_with_context`, bounded context constructors (`with_*_bounded`), explicit `config.*_field` helpers, and zero-closure `realtime.measure_with_data`/`measure_with_budget_and_data`.
 - Added `examples/e2e`, which composes all eight submodules in one pipeline, and ADRs `docs/adr/0001`–`0006`.
-- Split `config/config.v` internally into `config.v`, `sources.v`, `parser.v`, `snapshot.v`, and `watcher.v` (zero public API change), consolidated `scripts/` into `tools/`, overhauled `README.md`, and centralized organization community defaults in `radoxv/.github`.
-- Added `make tsan`, `make check-docs` (`tools/check_docs.py` for version/link/snippet/CHANGELOG parity), and migrated PR CI to the smart org-wide reusable workflow in `radoxv/.github` (skipping heavy native/sanitizer jobs on docs-only PRs, gated by `ci-gate`).
+- Split `config/config.v` internally into `config.v`, `sources.v`, `parser.v`, `snapshot.v`, and `watcher.v` (zero public API change), consolidated `scripts/` into `tools/`, overhauled `README.md`, rewrote `AGENTS.md` with LLM-first progressive disclosure, and centralized organization community defaults in `radoxv/.github`.
+- Added `make tsan`, `make check-docs` (`tools/check_docs.py` for version/link/snippet/CHANGELOG parity), and migrated PR CI to the smart org-wide reusable workflow in `radoxv/.github` (skipping heavy native/sanitizer jobs on docs-only PRs, gated by `ci / ci-gate`).
 
 ## 0.1.0 — 2026-12-08
 

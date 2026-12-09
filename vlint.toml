@@ -20,7 +20,7 @@ include = [
 	"realtime/**/*.v",
 	"examples/**/*.v",
 ]
-exclude = [".build/**", ".drift/**", ".drift-work/**", ".vendor/**", "drift_tests/**", "bridges/**", ".toolchain/**"]
+exclude = [".build/**", ".drift/**", ".drift-work/**", ".vendor/**", "tools/**", ".toolchain/**"]
 build_files = ["Makefile"]
 
 [baseline]

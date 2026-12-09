@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 export V_C_ERROR_BUG_REPORT_DISABLED=1
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 phase=${1:-pilot}
 [[ $# -le 1 && ( "$phase" == pilot || "$phase" == release ) ]] || { echo "Usage: $0 [pilot|release]" >&2; exit 2; }
-rev=$(cat .drift-revision)
-sha256sum -c --quiet bridges/drift_v/PROVENANCE.sha256
+rev=$(cat tools/drift/revision)
+sha256sum -c --quiet tools/drift/bridges/drift_v/PROVENANCE.sha256
 cli=$(python3 tools/verify_drift.py)
 test -d .drift/contracts
 test -n "$(find .drift/contracts -maxdepth 1 -type f -name 'base-*.toml' -print -quit)"
-test -d drift_tests
+test -d tools/drift/tests
 mkdir -p .drift-work "$PWD/.build/vmodules"
 ln -sfn "$PWD" "$PWD/.build/vmodules/base"
 work=$(mktemp -d "$PWD/.drift-work/run.XXXXXXXX")
@@ -28,7 +28,7 @@ v version > "$work/v-version.txt"
 "$cli" check .drift
 "$cli" show .drift/contracts --as json --out "$DRIFT_RESOLVED" >/dev/null
 "$cli" mutants .drift/contracts --out "$DRIFT_MUTANTS" >/dev/null
-VJOBS=1 VMODULES="$PWD/.build/vmodules:$PWD/bridges" v -W -gc none test drift_tests
+VJOBS=1 VMODULES="$PWD/.build/vmodules:$PWD/tools/drift/bridges" v -W -gc none test tools/drift/tests
 test -n "$(find "$DRIFT_EVENTS" -type f -name '*.jsonl' -print -quit)"
 if [[ "$phase" == release ]]; then
     "$cli" gate .drift/contracts --events "$DRIFT_EVENTS" \

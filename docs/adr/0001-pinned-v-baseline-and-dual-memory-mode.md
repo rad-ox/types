@@ -17,7 +17,7 @@ Because V is pre-1.0, low-level runtime and `vlib` memory semantics vary across 
 
 ## Decision
 
-1. Pin the verified compiler baseline explicitly in `.v-version` (`0.5.3`) and `.v-commit` (`c53fad0...`), and verify it in CI.
+1. Pin the verified compiler baseline explicitly in `.v-version` (`0.5.3`) and `tools/v-commit` (`c53fad0...`), and verify it in CI.
 2. Require every heap-owning public type to provide an explicit, idempotent `destroy()` (or `errors.destroy_error(err)` for `IError`) verified leak-free via `make lsan`.
 3. Document compiler-specific `-gc none` assumptions in `docs/ownership-lifetime.md` and enforce static guardrails via `vlint.toml` (`gc_none = true`, `v_version = "0.5.3"`).
 

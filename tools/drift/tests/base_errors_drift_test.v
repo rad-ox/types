@@ -202,7 +202,7 @@ fn test_base_errors_contract() ! {
 	]
 	outcome := drift_v.run_drift_case(drift_v.RunOptions{
 		contract: 'base-errors'
-		test:     'drift_tests.base_errors_drift_test#test_base_errors_contract'
+		test:     'tools.drift.tests.base_errors_drift_test#test_base_errors_contract'
 		cases:    cases
 	}, fn (mut ctx drift_v.DriftContext) ! {
 		for cid in ctx.cases {

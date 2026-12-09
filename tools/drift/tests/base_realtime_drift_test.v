@@ -220,7 +220,7 @@ fn test_base_realtime_contract() {
 	]
 	drift_v.run_drift_case(drift_v.RunOptions{
 		contract: 'base-realtime'
-		test:     'drift_tests.base_realtime_drift_test#test_base_realtime_contract'
+		test:     'tools.drift.tests.base_realtime_drift_test#test_base_realtime_contract'
 		cases:    cases
 	}, fn (mut ctx drift_v.DriftContext) ! {
 		for case_id in ctx.cases {

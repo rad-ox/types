@@ -119,7 +119,7 @@ Root module `base.v` (`import base`) exposes `base.version` alongside eight symm
 
 ## Verification & Development
 
-Verified baseline: **V 0.5.3** (`.v-version`, `.v-commit`), **`vlint` 0.2.1** (`vlint.toml`), and **DRIFT 0.14.1** (`.drift-revision`, 8 contracts / 75 cases).
+Verified baseline: **V 0.5.3** (`.v-version`, `tools/v-commit`), **`vlint` 0.2.1** (`vlint.toml`), and **DRIFT 0.14.1** (`tools/drift/revision`, 8 contracts / 75 cases).
 
 ```sh
 export V_C_ERROR_BUG_REPORT_DISABLED=1
@@ -140,8 +140,8 @@ make lsan              # run all test suites + examples under -gc none + ASan/LS
 make tsan              # run concurrent suites under -gc none + ThreadSanitizer (0 races)
 make lint              # run vlint policy check (gc_none = true, v_version = 0.5.3)
 make drift-check       # validate .drift/ config, profile, and 8 approved contracts
-make drift-gate        # execute drift_tests/ bridge suite + contract mutants and run drift gate
-make bridge-provenance # verify SHA-256 digests of vendored bridges/drift_v
+make drift-gate        # execute tools/drift/tests/ bridge suite + contract mutants and run drift gate
+make bridge-provenance # verify SHA-256 digests of vendored tools/drift/bridges/drift_v
 ```
 
 </details>

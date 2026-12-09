@@ -2,8 +2,9 @@ SHELL := /bin/bash
 .SHELLFLAGS := -eu -o pipefail -c
 export V_C_ERROR_BUG_REPORT_DISABLED := 1
 
-# If bootstrapping a compiler archive, pin its SHA-256 in toolchain.lock, verify
-# it before extraction, and remove .toolchain/v/AGENTS.md after unzipping.
+# Verified compiler baseline is pinned in .v-version and tools/v-commit.
+# If bootstrapping a local compiler archive under .toolchain/v, verify its
+# SHA-256 before extraction and remove .toolchain/v/AGENTS.md after unzipping.
 V ?= $(or $(wildcard .toolchain/v/v),$(shell command -v v))
 VLINT ?= $(shell command -v vlint)
 DRIFT ?= $(shell command -v drift)
@@ -35,7 +36,7 @@ vet: vmod-shim
 # -gc none + ASan/LSan/UBSan to verify 0 leaks without instrumenting vtest.
 lsan: vmod-shim
 	@mkdir -p .build/lsan
-	@mapfile -t test_files < <(find . -maxdepth 2 \( -name '*_test.v' \) ! -path './drift_tests/*' ! -path './bridges/*' ! -path './.build/*' ! -path './.vendor/*' | sed 's|^\./||' | sort); \
+	@mapfile -t test_files < <(find . -maxdepth 2 \( -name '*_test.v' \) ! -path './tools/*' ! -path './.build/*' ! -path './.vendor/*' | sed 's|^\./||' | sort); \
 	if [ "$${#test_files[@]}" -eq 0 ]; then echo "no *_test.v files found" >&2; exit 1; fi; \
 	for f in "$${test_files[@]}"; do \
 		slug="$${f%.v}"; \
@@ -104,15 +105,15 @@ drift-gate: vmod-shim
 	@mkdir -p .build/resolved .build/events .build/mut-events
 	'$(DRIFT)' show .drift/contracts --as json --out .build/resolved >/dev/null
 	'$(DRIFT)' mutants .drift/contracts --out .build/mutants.json >/dev/null
-	VJOBS=1 VMODULES="$(VMOD_ROOT):$(CURDIR)/bridges" DRIFT_CLI='$(DRIFT)' \
+	VJOBS=1 VMODULES="$(VMOD_ROOT):$(CURDIR)/tools/drift/bridges" DRIFT_CLI='$(DRIFT)' \
 		DRIFT_RESOLVED=.build/resolved DRIFT_EVENTS=.build/events \
 		DRIFT_MUTANTS=.build/mutants.json DRIFT_MUTATION_EVENTS=.build/mut-events \
-		'$(V)' -W -gc none test drift_tests
+		'$(V)' -W -gc none test tools/drift/tests
 	'$(DRIFT)' gate .drift/contracts --events .build/events \
 		--mutants .build/mutants.json --mutation-events .build/mut-events --explain
 
 bridge-provenance:
-	sha256sum -c --quiet bridges/drift_v/PROVENANCE.sha256
+	sha256sum -c --quiet tools/drift/bridges/drift_v/PROVENANCE.sha256
 
 check: check-imports check-docs ext-probe fmt vet test lsan tsan lint drift-check drift-gate bridge-provenance
 

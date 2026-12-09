@@ -177,7 +177,7 @@ fn test_base_clock_contract() {
 	]
 	drift_v.run_drift_case(drift_v.RunOptions{
 		contract: 'base-clock'
-		test:     'drift_tests.base_clock_drift_test#test_base_clock_contract'
+		test:     'tools.drift.tests.base_clock_drift_test#test_base_clock_contract'
 		cases:    cases
 	}, fn (mut ctx drift_v.DriftContext) ! {
 		for case_id in ctx.cases {

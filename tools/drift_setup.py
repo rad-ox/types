@@ -7,7 +7,7 @@ from verify_drift import verified_cli
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 UP = ROOT / '.vendor/drift'
-REV = (ROOT / '.drift-revision').read_text().strip()
+REV = (ROOT / 'tools/drift/revision').read_text().strip()
 def run(*args, cwd=ROOT):
     subprocess.run(args, cwd=cwd, check=True)
 def verify():

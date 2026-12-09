@@ -7,7 +7,7 @@ export V_C_ERROR_BUG_REPORT_DISABLED := 1
 V ?= $(or $(wildcard .toolchain/v/v),$(shell command -v v))
 VLINT ?= $(shell command -v vlint)
 DRIFT ?= $(shell command -v drift)
-VERSION := $(shell sed -n "s/^[[:space:]]*version: '\(.*\)'$$/\1/p" v.mod)
+VERSION := $(shell sed -n "s/^[[:space:]]*version: '\(.*\)'[[:space:]]*$$/\1/p" v.mod)
 EPOCH := $(shell git log -1 --format=%ct 2>/dev/null || date +%s)
 OUT ?= .build/dist
 BIN ?=
@@ -114,7 +114,7 @@ bridge-provenance:
 check: check-imports ext-probe fmt vet test lsan tsan lint drift-check drift-gate bridge-provenance
 
 package:
-	scripts/package.sh base '$(VERSION)' '$(EPOCH)' '$(OUT)' $(if $(BIN),'$(BIN)')
+	tools/package.sh base '$(VERSION)' '$(EPOCH)' '$(OUT)' $(if $(BIN),'$(BIN)')
 
 clean:
 	rm -rf .build dist

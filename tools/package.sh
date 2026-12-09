@@ -4,7 +4,7 @@ export TZ=UTC LC_ALL=C
 
 die() { printf '%s\n' "$*" >&2; exit 1; }
 [ "$#" -eq 4 ] || [ "$#" -eq 5 ] ||
-    die 'Usage: scripts/package.sh NAME VERSION EPOCH OUT [BIN_PATH]'
+    die 'Usage: tools/package.sh NAME VERSION EPOCH OUT [BIN_PATH]'
 name=$1 version=$2 epoch=$3 out=$4
 bin=${5-}
 case $name in ''|[!a-z]*|*[!a-z0-9_]*) die 'NAME must be snake_case';; esac
@@ -16,7 +16,11 @@ if [ "$#" -eq 5 ]; then
 fi
 
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-docs='LICENSE README.md SECURITY.md CHANGELOG.md'
+security=.github/SECURITY.md
+if [ ! -e "$root/$security" ] && [ ! -L "$root/$security" ]; then
+    security=SECURITY.md
+fi
+docs="LICENSE README.md CHANGELOG.md $security"
 for doc in $docs; do
     [ -s "$root/$doc" ] && [ -f "$root/$doc" ] && [ ! -L "$root/$doc" ] ||
         die "Missing or invalid required document: $doc"
@@ -41,12 +45,22 @@ if [ -n "$bin" ]; then
     mkdir -- "$payload/bin"
     cp -- "$bin" "$payload/bin/$name"
 else
-    [ -f "$root/v.mod" ] && [ -d "$root/$name" ] && [ -d "$root/examples" ] ||
-        die 'A source release needs v.mod, the named module directory and examples/'
+    [ -f "$root/v.mod" ] && [ -d "$root/examples" ] ||
+        die 'A source release needs v.mod and examples/'
     (
         cd "$root"
         cp -- v.mod "$payload/"
-        find "$name" examples -type f -name '*.v' -exec cp --parents -t "$payload" -- {} +
+        if [ -f "$name.v" ]; then
+            cp -- "$name.v" "$payload/"
+            find . \( -path './.*' -o -name '.package-*' -o -path ./bridges \
+                -o -path ./drift_tests -o -path ./tools -o -path ./ci -o -path ./dist \) -prune \
+                -o -type f -name '*.v' ! -name '*_test.v' ! -path "./$name.v" \
+                -exec cp --parents -t "$payload" -- {} +
+        elif [ -d "$name" ]; then
+            find "$name" examples -type f -name '*.v' -exec cp --parents -t "$payload" -- {} +
+        else
+            die "A source release needs $name.v or $name/"
+        fi
     )
 fi
 

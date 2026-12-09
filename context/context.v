@@ -6,7 +6,7 @@
 // Native-first exception (Design Standard 0.2 Rule 1): V 0.5.3 vlib/context uses wall
 // clock (time.now()), spawns unstoppable background threads, lacks remaining()/registration
 // teardown, and leaks under -gc none. Importing both vlib context and base.context
-// requires an explicit import alias (e.g. `import base.context as tctx`).
+// requires an explicit import alias (e.g. `import base.context as bctx`).
 module context
 
 import sync

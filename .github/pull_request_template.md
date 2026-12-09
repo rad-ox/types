@@ -24,6 +24,7 @@
 - [ ] Manual-memory safety under `-gc none` verified (`make lsan` passes with 0 leaks on Linux).
 - [ ] `v fmt -verify` and `v vet` produce no diagnostics.
 - [ ] Docs and DRIFT contracts updated where behaviour changed (no weakened tests or unapproved contract edits).
+- [ ] *(Recommended on green PRs)* Test-adequacy review considered with [Countergreen](https://github.com/rad-ox/countergreen) before merge.
 
 ## Local validation
 

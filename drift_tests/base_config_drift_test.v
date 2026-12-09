@@ -3,7 +3,7 @@ module main
 import drift_v
 import os
 import base.config
-import base.context as tctx
+import base.context as bctx
 import base.errors
 import x.json2
 
@@ -288,7 +288,7 @@ fn run_config_case(mut ctx drift_v.DriftContext, case_id string) ! {
 				w.destroy()
 			}
 			os.write_file(tmp_path, 'port = ${bad_val}\n')!
-			mut root := tctx.background()
+			mut root := bctx.background()
 			mut ok := true
 			mut err_code := ''
 			mut reloaded := w.reload(&root) or {
@@ -343,12 +343,12 @@ fn run_config_case(mut ctx drift_v.DriftContext, case_id string) ! {
 				w.close()
 				w.destroy()
 			}
-			mut root := tctx.background()
-			c_opts := tctx.ContextOptions{
+			mut root := bctx.background()
+			c_opts := bctx.ContextOptions{
 				max_callbacks: 2
 				max_children:  2
 			}
-			mut cctx, mut cancel := tctx.with_cancel(mut root, c_opts)!
+			mut cctx, mut cancel := bctx.with_cancel(mut root, c_opts)!
 			defer {
 				cancel.close()
 				cctx.destroy()

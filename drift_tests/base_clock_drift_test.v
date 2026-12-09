@@ -3,7 +3,7 @@ module main
 import drift_v
 import time
 import base.clock
-import base.context as tctx
+import base.context as bctx
 import base.errors
 import x.json2
 
@@ -136,12 +136,12 @@ fn run_clock_case(mut ctx drift_v.DriftContext, case_id string) ! {
 		}
 		'sleep_canceled_context' {
 			dur_ms := ctx.when_int(case_id, 'int_input')!
-			mut root := tctx.background()
-			opts := tctx.ContextOptions{
+			mut root := bctx.background()
+			opts := bctx.ContextOptions{
 				max_callbacks: 2
 				max_children:  2
 			}
-			mut cctx, mut cancel := tctx.with_cancel(mut root, opts)!
+			mut cctx, mut cancel := bctx.with_cancel(mut root, opts)!
 			defer {
 				cancel.close()
 				cctx.destroy()

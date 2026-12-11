@@ -47,6 +47,10 @@ pub fn (s FileSource) read_all() !RawEntries {
 		}
 	} $else {
 		mut st := unsafe { &C.stat(vcalloc(int(sizeof(C.stat)))) }
+		if st == unsafe { nil } {
+			f.close()
+			return errors.new_literal(err_io_failed, .unavailable, 'failed to allocate config file status')
+		}
 		res := unsafe { C.fstat(f.fd, st) }
 		mode := u32(st.st_mode)
 		unsafe { free(st) }

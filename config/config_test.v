@@ -304,12 +304,13 @@ fn load_file_parser_snap(path string) !Snapshot {
 		max_violations: 8
 	}
 	fs_sources := [SourceSpec(fs)]
-	snap := load_snapshot(fs_sources, schema, LoadOptions{ max_entries: 16 })!
-	unsafe {
-		fs_sources.free()
-		schema.fields.free()
+	defer {
+		unsafe {
+			fs_sources.free()
+			schema.fields.free()
+		}
 	}
-	return snap
+	return load_snapshot(fs_sources, schema, LoadOptions{ max_entries: 16 })
 }
 
 fn test_file_source_parser_errors_and_limits() {
@@ -527,18 +528,19 @@ fn load_env_args_custom_snap() !Snapshot {
 		max_violations: 8
 	}
 	custom_sources := [Source(env_src), Source(args_src), Source(custom_src)]
-	snap := load_from_sources(custom_sources, schema, LoadOptions{ max_entries: 16 })!
-	unsafe {
-		custom_sources.free()
-		schema.fields.free()
-		env_mappings.free()
-		(&array(&args_list)).free()
-		custom_entries.free()
-		free(env_src)
-		free(args_src)
-		free(custom_src)
+	defer {
+		unsafe {
+			custom_sources.free()
+			schema.fields.free()
+			env_mappings.free()
+			(&array(&args_list)).free()
+			custom_entries.free()
+			free(env_src)
+			free(args_src)
+			free(custom_src)
+		}
 	}
-	return snap
+	return load_from_sources(custom_sources, schema, LoadOptions{ max_entries: 16 })
 }
 
 fn test_args_source_errors() {
@@ -975,7 +977,18 @@ fn test_watcher_concurrent_reload_and_snapshot() {
 		}]
 		max_violations: 8
 	}
+	defer {
+		unsafe {
+			w_sources.free()
+			w_schema.fields.free()
+		}
+	}
 	mut w_ptr := unsafe { &Watcher(vcalloc(int(sizeof(Watcher)))) }
+	assert w_ptr != unsafe { nil }
+	defer {
+		w_ptr.destroy()
+		unsafe { free(w_ptr) }
+	}
 	unsafe {
 		*w_ptr = open_watcher(w_sources, w_schema, LoadOptions{ max_entries: 16 })!
 	}
@@ -991,12 +1004,6 @@ fn test_watcher_concurrent_reload_and_snapshot() {
 	assert final_snap.version() >= 1
 	final_snap.destroy()
 	w_ptr.close()
-	w_ptr.destroy()
-	unsafe {
-		free(w_ptr)
-		w_sources.free()
-		w_schema.fields.free()
-	}
 }
 
 fn test_watcher_wait_change_polls_until_deadline_and_detects_update() {

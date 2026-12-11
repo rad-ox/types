@@ -214,15 +214,19 @@ fn run_atomic_reload_law() ! {
 			max_entries: 16
 		}),
 	]
-	mut w := open_watcher(w_sources, schema, LoadOptions{ max_entries: 16 })!
-	unsafe {
-		w_sources.free()
-		schema.fields.free()
+	defer {
+		unsafe {
+			w_sources.free()
+			schema.fields.free()
+		}
 	}
+	mut w := open_watcher(w_sources, schema, LoadOptions{ max_entries: 16 })!
 	mut bg := context.background()
+	defer {
+		w.destroy()
+		bg.destroy()
+	}
 	run_atomic_reload_loop(mut w, mut bg, path)!
-	w.destroy()
-	bg.destroy()
 }
 
 fn run_atomic_reload_loop(mut w Watcher, mut bg context.Context, path string) ! {
@@ -254,6 +258,14 @@ fn run_atomic_reload_loop(mut w Watcher, mut bg context.Context, path string) ! 
 		'port = 8080\nenabled = true\nextra = 1\n',
 		'port = "unterminated\n',
 	]
+	defer {
+		unsafe {
+			valid_ports.free()
+			(&array(&valid_true)).free()
+			(&array(&valid_false)).free()
+			(&array(&invalid_payloads)).free()
+		}
+	}
 
 	for _ in 0 .. 20 {
 		op := rng.next_int(3)
@@ -264,6 +276,9 @@ fn run_atomic_reload_loop(mut w Watcher, mut bg context.Context, path string) ! 
 			payload := if nb { valid_true[pi] } else { valid_false[pi] }
 			os.write_file(path, payload)!
 			mut s := w.reload(bg)!
+			defer {
+				s.destroy()
+			}
 			if valid_ports[pi] != exp_port || nb != exp_enabled {
 				exp_ver++
 				exp_port = valid_ports[pi]
@@ -272,7 +287,6 @@ fn run_atomic_reload_loop(mut w Watcher, mut bg context.Context, path string) ! 
 			assert s.version() == exp_ver
 			assert s.get_int('port')! == exp_port
 			assert s.get_bool('enabled')! == exp_enabled
-			s.destroy()
 		} else if op == 1 {
 			// Invalid file -> must fail and preserve exp_ver, exp_port, exp_enabled
 			bad_idx := rng.next_int(invalid_payloads.len)
@@ -288,15 +302,11 @@ fn run_atomic_reload_loop(mut w Watcher, mut bg context.Context, path string) ! 
 			assert_canceled_reload_preserves(mut w, mut bg)!
 		}
 		mut cur := w.snapshot()!
+		defer {
+			cur.destroy()
+		}
 		assert cur.version() == exp_ver
 		assert cur.get_int('port')! == exp_port
 		assert cur.get_bool('enabled')! == exp_enabled
-		cur.destroy()
-	}
-	unsafe {
-		valid_ports.free()
-		(&array(&valid_true)).free()
-		(&array(&valid_false)).free()
-		(&array(&invalid_payloads)).free()
 	}
 }

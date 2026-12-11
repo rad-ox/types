@@ -9,6 +9,21 @@ fn expect_err_code(err IError, expected int) {
 	assert code == expected
 }
 
+fn test_digit_parsers_reject_out_of_range_offsets() {
+	for pos in [-1, max_int]! {
+		if _ := parse_2_digits('12', pos) {
+			assert false
+		} else {
+			expect_err_code(err, err_invalid_timestamp)
+		}
+		if _ := parse_4_digits('2026', pos) {
+			assert false
+		} else {
+			expect_err_code(err, err_invalid_timestamp)
+		}
+	}
+}
+
 fn test_rfc3339_roundtrip_positive_offset_and_frac_digits() {
 	input := '2026-12-08T16:30:45.100+02:00'
 	ts := parse(input) or {

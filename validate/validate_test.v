@@ -480,6 +480,30 @@ fn test_validation_context_limits_paths_and_into_report() {
 	}
 }
 
+fn test_nested_violation_rejection_preserves_existing_report() {
+	mut vc := new_context(ValidationLimits{
+		max_violations: 1
+		max_steps:      1
+		max_depth:      1
+	})!
+	defer {
+		vc.destroy()
+	}
+	vc.enter('server')!
+	vc.add_violation('host', 42, 'required')!
+	if _ := vc.add_violation('port', 43, 'required') {
+		assert false
+	} else {
+		code := err.code()
+		errors.destroy_error(err)
+		assert code == err_report_full
+	}
+	report := vc.report()
+	assert report.is_truncated()
+	assert report.len() == 1
+	assert report.at(0)?.path == 'server.host'
+}
+
 fn test_cross_field_rules_and_non_mutation() {
 	cfg := SampleConfig{
 		min_val: 10

@@ -119,7 +119,7 @@ fn civil_from_days(z i64) (i64, int, int) {
 }
 
 fn parse_2_digits(s string, pos int) !int {
-	if pos + 2 > s.len {
+	if pos < 0 || s.len - pos < 2 {
 		return errors.new_literal(err_invalid_timestamp, .invalid_input, 'unexpected end of timestamp')
 	}
 	b0 := s[pos]
@@ -131,7 +131,7 @@ fn parse_2_digits(s string, pos int) !int {
 }
 
 fn parse_4_digits(s string, pos int) !int {
-	if pos + 4 > s.len {
+	if pos < 0 || s.len - pos < 4 {
 		return errors.new_literal(err_invalid_timestamp, .invalid_input, 'unexpected end of timestamp')
 	}
 	mut val := 0

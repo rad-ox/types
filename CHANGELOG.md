@@ -4,6 +4,8 @@ User-visible changes, newest release first.
 
 ## [Unreleased]
 
+- Enable `vlint` 0.3.2 rules (`ffi-win-proto-conflict`, `mem-vlib-log-leak`) in `vlint.toml` and link `upstream-v.md` and Assertide in `AGENTS.md`.
+
 ## 0.2.2 — 2026-12-11
 
 - Fixed a cancellation propagation deadlock in `base.context` (`transition_done`): perform two-phase BFS traversal that marks all descendant contexts `done` with the propagated cause before invoking any registered cancellation callbacks, so parent callbacks waiting on child cancellation cannot deadlock.

@@ -13,7 +13,7 @@ Verification separates fast native tests, `-gc none` sanitizer leak checks, stat
 | `make test` (`python3 tools/test.py`) | Native `*_test.v` files across all submodules + `examples/**/main.v` (GC default) | All unit, boundary, negative, model, and law tests pass; examples exit 0 |
 | `make lsan` | Every `*_test.v` and `examples/*/main.v` compiled directly with `-nocache -gc none -cc gcc -cflags '-O0 -fsanitize=address,leak,undefined'` | **0 leaks** (`LSAN_OPTIONS=exitcode=23`), 0 ASan/UBSan findings |
 | `make tsan` | Concurrent test suites (`resources`, `context`, `config`, `clock`) compiled with `-nocache -gc none -cc gcc -cflags '-O0 -fsanitize=thread'` | 0 ThreadSanitizer data-race findings (`TSAN_OPTIONS=halt_on_error=1`) |
-| `make lint` | `vlint check-config` + `vlint --config vlint.toml .` (`gc_none = true`, `v_version = "0.5.3"`) | 0 errors (and target 0 warnings) |
+| `make lint` | `vlint check-config` + `vlint --config vlint.toml .` (policy v2, `gc_none = true`, `v_version = "0.5.3"`) | 0 diagnostics |
 | `make drift-check` | `.drift/` config, profile, and 8 module contracts | `drift check .drift` passes with 0 findings |
 
 ## Test Categories Required per Module

@@ -206,15 +206,11 @@ fn run_pipeline() ! {
 		sensitive_keys: sens_keys
 		replacement:    '[MASKED]'
 	}
-	mut err_fields := []errors.Field{cap: 2}
-	err_fields << errors.field('service', service_id.value())
-	err_fields << errors.secret_field('api_token', policy)!
-	audit_err := errors.with_fields(validate.err_validation_failed, .invalid_input, 'audit sample',
-		err_fields)
-	errors.destroy_fields(mut err_fields)
+	audit_err := make_audit_error(service_id.value(), policy)!
 	defer {
 		errors.destroy_error(audit_err)
 	}
+
 	safe_msg := errors.format_safe(audit_err)
 	defer {
 		unsafe { safe_msg.free() }
@@ -324,6 +320,17 @@ fn run_pipeline() ! {
 	// Cooperative cancellation cleans up registered callbacks cleanly.
 	req_cancel.cancel()
 	assert audit.triggered && audit.cause == bctx.err_canceled
+}
+
+fn make_audit_error(service string, policy errors.RedactionPolicy) !IError {
+	secret := errors.secret_field('api_token', policy)!
+	mut fields := []errors.Field{cap: 2}
+	fields << errors.field('service', service)
+	fields << secret
+	defer {
+		errors.destroy_fields(mut fields)
+	}
+	return errors.with_fields(validate.err_validation_failed, .invalid_input, 'audit sample', fields)
 }
 
 fn main() {

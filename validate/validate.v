@@ -40,12 +40,12 @@ fn is_valid_utf8(s string) bool {
 		if b0 <= 0x7f {
 			i++
 		} else if b0 >= 0xc2 && b0 <= 0xdf {
-			if i + 1 >= s.len || (s[i + 1] & 0xc0) != 0x80 {
+			if s.len - i < 2 || (s[i + 1] & 0xc0) != 0x80 {
 				return false
 			}
 			i += 2
 		} else if b0 >= 0xe0 && b0 <= 0xef {
-			if i + 2 >= s.len {
+			if s.len - i < 3 {
 				return false
 			}
 			b1 := s[i + 1]
@@ -66,7 +66,7 @@ fn is_valid_utf8(s string) bool {
 			}
 			i += 3
 		} else if b0 >= 0xf0 && b0 <= 0xf4 {
-			if i + 3 >= s.len {
+			if s.len - i < 4 {
 				return false
 			}
 			b1 := s[i + 1]
@@ -299,6 +299,9 @@ pub fn check[T](value T, rule Rule[T], max_violations int) !Report {
 		return errors.new_literal(err_nil_rule, .invalid_input, 'validation rule cannot be nil')
 	}
 	mut rep_ptr := unsafe { &Report(vcalloc(sizeof(Report))) }
+	if rep_ptr == unsafe { nil } {
+		return errors.new_literal(errors.Code.unavailable.int(), .unavailable, 'failed to allocate validation report')
+	}
 	*rep_ptr = new_report(max_violations) or {
 		unsafe { free(rep_ptr) }
 		return err
@@ -334,6 +337,9 @@ pub fn check_all[T](value T, rules []Rule[T], max_violations int) !Report {
 		}
 	}
 	mut rep_ptr := unsafe { &Report(vcalloc(sizeof(Report))) }
+	if rep_ptr == unsafe { nil } {
+		return errors.new_literal(errors.Code.unavailable.int(), .unavailable, 'failed to allocate validation report')
+	}
 	*rep_ptr = new_report(max_violations) or {
 		unsafe { free(rep_ptr) }
 		return err
@@ -455,6 +461,9 @@ pub fn (mut vc ValidationContext) add_violation(field string, code int, message 
 	}
 	total_len := int(total_len_u64)
 	mut buf := unsafe { malloc_noscan(total_len + 1) }
+	defer {
+		unsafe { free(buf) }
+	}
 	mut pos := 0
 	for seg in vc.path {
 		unsafe { vmemcpy(buf + pos, seg.str, seg.len) }
@@ -469,9 +478,6 @@ pub fn (mut vc ValidationContext) add_violation(field string, code int, message 
 		buf[total_len] = 0
 	}
 	full_path := unsafe { tos(buf, total_len) }
-	defer {
-		unsafe { full_path.free() }
-	}
 	vc.report.add(full_path, code, message)!
 }
 
@@ -538,6 +544,9 @@ pub fn check_cross_field[T](value T, rules []CrossFieldRule[T], limits Validatio
 		}
 	}
 	mut vc_ptr := unsafe { &ValidationContext(vcalloc(sizeof(ValidationContext))) }
+	if vc_ptr == unsafe { nil } {
+		return errors.new_literal(errors.Code.unavailable.int(), .unavailable, 'failed to allocate validation context')
+	}
 	*vc_ptr = new_context(limits) or {
 		unsafe { free(vc_ptr) }
 		return err
@@ -579,6 +588,9 @@ pub fn run_with_context[T](value T, limits ValidationLimits, check_fn fn (T, mut
 		return errors.new_literal(err_nil_rule, .invalid_input, 'validation context callback cannot be nil')
 	}
 	mut vc_ptr := unsafe { &ValidationContext(vcalloc(sizeof(ValidationContext))) }
+	if vc_ptr == unsafe { nil } {
+		return errors.new_literal(errors.Code.unavailable.int(), .unavailable, 'failed to allocate validation context')
+	}
 	*vc_ptr = new_context(limits) or {
 		unsafe { free(vc_ptr) }
 		return err

@@ -119,7 +119,7 @@ Root module `base.v` (`import base`) exposes `base.version` alongside eight symm
 
 ## Verification & Development
 
-Verified baseline: **V 0.5.3** (`.v-version`, `tools/v-commit`), **`vlint` 0.2.1** (`vlint.toml`), and **DRIFT 0.14.1** (`tools/drift/revision`, 8 contracts / 75 cases).
+Verified baseline: **V 0.5.3** (`.v-version`, `tools/v-commit`), **`vlint` 0.3.0** (`vlint.toml` policy v2), and **DRIFT 0.14.1** (`tools/drift/revision`, 8 contracts / 75 cases).
 
 ```sh
 export V_C_ERROR_BUG_REPORT_DISABLED=1
@@ -146,7 +146,7 @@ make bridge-provenance # verify SHA-256 digests of vendored tools/drift/bridges/
 
 </details>
 
-GitHub Actions CI uses the organization-wide reusable workflow in [`radoxv/.github`](https://github.com/radoxv/.github) (`v-library-ci.yml`): docs-only PRs run `check_docs.py` + `CHANGELOG.md` checks in seconds without spinning up native/sanitizer jobs, while code PRs run Linux/Windows tests, `ext-probe`, `lsan`, `tsan`, pinned `vlint 0.2.1`, and `bridge-provenance` under a single `ci-gate`.
+GitHub Actions CI uses the organization-wide reusable workflow in [`radoxv/.github`](https://github.com/radoxv/.github) (`v-library-ci.yml`): docs-only PRs run `check_docs.py` + `CHANGELOG.md` checks in seconds without spinning up native/sanitizer jobs, while code PRs run Linux/Windows tests, `ext-probe`, `lsan`, `tsan`, the latest `vlint` release compatible with policy v2, and `bridge-provenance` under a single `ci-gate`.
 
 ## Community & Support
 

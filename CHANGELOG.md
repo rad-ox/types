@@ -4,6 +4,11 @@ User-visible changes, newest release first.
 
 ## [Unreleased]
 
+## 0.2.2 — 2026-12-11
+
+- Fixed a cancellation propagation deadlock in `base.context` (`transition_done`): perform two-phase BFS traversal that marks all descendant contexts `done` with the propagated cause before invoking any registered cancellation callbacks, so parent callbacks waiting on child cancellation cannot deadlock.
+- Enabled the 5 new `vlint` `0.3.1` rules in `vlint.toml` (`66/66` enabled, 0 disabled).
+
 ## 0.2.1 — 2026-12-11
 
 - Fixed a TSan data race in `base.context` (`release_context_state`): compare `par.children[i]` and `cur` by pointer identity (`voidptr(...)`) instead of struct-pointer `==`, preventing V 0.5.3 from dereferencing sibling `ContextState` values without their mutex during concurrent child teardown.

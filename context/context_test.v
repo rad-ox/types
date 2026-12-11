@@ -838,3 +838,103 @@ fn test_concurrent_sibling_release_no_data_race() {
 	p_cancel.close()
 	parent.destroy()
 }
+
+struct TwoPhaseWatchdogArg {
+mut:
+	child         Context
+	grandchild    Context
+	worker_sem    &sync.Semaphore = unsafe { nil }
+	saw_child     bool
+	saw_grand     bool
+	grand_cause   int
+	worker_joined bool
+}
+
+fn two_phase_child_worker(ud voidptr) {
+	mut arg := unsafe { &TwoPhaseWatchdogArg(ud) }
+	for !arg.grandchild.is_done() {
+		time.sleep(100 * time.microsecond)
+	}
+	arg.worker_sem.post()
+}
+
+fn two_phase_parent_cb(_ int, ud voidptr) {
+	if ud == unsafe { nil } {
+		return
+	}
+	mut arg := unsafe { &TwoPhaseWatchdogArg(ud) }
+	arg.saw_child = arg.child.is_done()
+	arg.saw_grand = arg.grandchild.is_done()
+	arg.grand_cause = arg.grandchild.cause_code()
+	arg.worker_joined = arg.worker_sem.timed_wait(2 * time.second)
+}
+
+fn test_parent_callback_observes_descendants_done_no_deadlock() {
+	mut bg := background()
+	opts := ContextOptions{
+		max_callbacks: 4
+		max_children:  4
+	}
+	mut parent, mut p_cancel := with_cancel(mut bg, opts) or {
+		unsafe { err.free() }
+		assert false
+		return
+	}
+	mut child, mut c_cancel := with_cancel(mut parent, opts) or {
+		unsafe { err.free() }
+		p_cancel.close()
+		parent.destroy()
+		assert false
+		return
+	}
+	mut grand, mut g_cancel := with_cancel(mut child, opts) or {
+		unsafe { err.free() }
+		c_cancel.close()
+		child.destroy()
+		p_cancel.close()
+		parent.destroy()
+		assert false
+		return
+	}
+	mut arg := &TwoPhaseWatchdogArg{
+		child:      child
+		grandchild: grand
+		worker_sem: sync.new_semaphore()
+	}
+	t := spawn two_phase_child_worker(voidptr(arg))
+	mut reg := parent.on_cancel(two_phase_parent_cb, voidptr(arg)) or {
+		unsafe { err.free() }
+		p_cancel.cancel()
+		t.wait()
+		arg.worker_sem.destroy()
+		unsafe { free(arg.worker_sem) }
+		unsafe { free(arg) }
+		g_cancel.close()
+		grand.destroy()
+		c_cancel.close()
+		child.destroy()
+		p_cancel.close()
+		parent.destroy()
+		assert false
+		return
+	}
+
+	p_cancel.cancel()
+	t.wait()
+
+	assert arg.saw_child, 'child must be marked done before parent callback executes'
+	assert arg.saw_grand, 'grandchild must be marked done before parent callback executes'
+	assert arg.grand_cause == err_canceled
+	assert arg.worker_joined, 'parent callback waiting on descendant worker must not deadlock'
+
+	reg.close()
+	arg.worker_sem.destroy()
+	unsafe { free(arg.worker_sem) }
+	unsafe { free(arg) }
+	g_cancel.close()
+	grand.destroy()
+	c_cancel.close()
+	child.destroy()
+	p_cancel.close()
+	parent.destroy()
+}

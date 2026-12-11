@@ -189,10 +189,35 @@ pub fn background_with_clock(src MonotonicClockRef) !Context {
 }
 
 struct PendingCallback {
+	state     &ContextState = unsafe { nil }
 	slot      int
 	gen       u64
 	cb        CancelCallback = unsafe { nil }
 	user_data voidptr
+}
+
+fn grow_state_queue(mut q []&ContextState) {
+	new_cap := if q.cap < 16 { 16 } else { q.cap * 2 }
+	mut next_q := []&ContextState{cap: new_cap}
+	for i := 0; i < q.len; i++ {
+		next_q << q[i]
+	}
+	unsafe {
+		q.free()
+		q = next_q
+	}
+}
+
+fn grow_pending_callbacks(mut cbs []PendingCallback) {
+	new_cap := if cbs.cap < 16 { 16 } else { cbs.cap * 2 }
+	mut next_cbs := []PendingCallback{cap: new_cap}
+	for i := 0; i < cbs.len; i++ {
+		next_cbs << cbs[i]
+	}
+	unsafe {
+		cbs.free()
+		cbs = next_cbs
+	}
 }
 
 fn free_context_state(st &ContextState) {
@@ -260,9 +285,12 @@ fn transition_done(st &ContextState, cause int) {
 	root.mtx.unlock()
 
 	mut queue := []&ContextState{cap: 16}
+	mut all_cbs := []PendingCallback{cap: 16}
 	mut head := 0
 	queue << root
 
+	// Phase 1: mark the entire subtree done and collect callbacks before invoking any callback.
+	// This guarantees parent callbacks waiting on descendant cancellation cannot deadlock.
 	for head < queue.len {
 		mut s := queue[head]
 		head++
@@ -270,17 +298,19 @@ fn transition_done(st &ContextState, cause int) {
 		s.mtx.lock()
 		if s.done {
 			s.mtx.unlock()
-			release_context_state(s)
 			continue
 		}
 		s.done = true
 		s.cause_code = cause
 
-		mut pending_cbs := []PendingCallback{cap: s.callbacks.len}
 		for i := 0; i < s.callbacks.len; i++ {
 			if s.callbacks[i].state == .registered {
 				s.callbacks[i].state = .queued
-				pending_cbs << PendingCallback{
+				if all_cbs.len >= all_cbs.cap {
+					grow_pending_callbacks(mut all_cbs)
+				}
+				all_cbs << PendingCallback{
+					state:     s
 					slot:      i
 					gen:       s.callbacks[i].generation
 					cb:        s.callbacks[i].cb
@@ -295,60 +325,49 @@ fn transition_done(st &ContextState, cause int) {
 			if ch.ref_count > 0 && !ch.done {
 				ch.ref_count++
 				if queue.len >= queue.cap {
-					remaining := queue.len - head
-					mut new_cap := queue.cap
-					if remaining * 2 > new_cap {
-						new_cap = queue.cap * 2
-					}
-					if new_cap < 16 {
-						new_cap = 16
-					}
-					mut next_q := []&ContextState{cap: new_cap}
-					for j := head; j < queue.len; j++ {
-						next_q << queue[j]
-					}
-					unsafe {
-						queue.free()
-						queue = next_q
-					}
-					head = 0
+					grow_state_queue(mut queue)
 				}
 				queue << ch
 			}
 			ch.mtx.unlock()
 		}
 		s.mtx.unlock()
+	}
 
-		for item in pending_cbs {
+	// Phase 2: invoke all queued callbacks outside locks while queue retains every visited state.
+	for item in all_cbs {
+		mut s := item.state
+		s.mtx.lock()
+		should_run := item.slot >= 0 && item.slot < s.callbacks.len
+			&& s.callbacks[item.slot].generation == item.gen
+			&& s.callbacks[item.slot].state == .queued
+		if should_run {
+			s.callbacks[item.slot].state = .executing
+			s.callbacks[item.slot].exec_tid = sync.thread_id()
+		}
+		s.mtx.unlock()
+		if should_run && item.cb != unsafe { nil } {
+			item.cb(cause, item.user_data)
+		}
+		if should_run {
 			s.mtx.lock()
-			should_run := item.slot >= 0 && item.slot < s.callbacks.len
+			if item.slot >= 0 && item.slot < s.callbacks.len
 				&& s.callbacks[item.slot].generation == item.gen
-				&& s.callbacks[item.slot].state == .queued
-			if should_run {
-				s.callbacks[item.slot].state = .executing
-				s.callbacks[item.slot].exec_tid = sync.thread_id()
+				&& s.callbacks[item.slot].state == .executing {
+				s.callbacks[item.slot].state = .empty
+				s.callbacks[item.slot].cb = unsafe { nil }
+				s.callbacks[item.slot].user_data = unsafe { nil }
+				s.callbacks[item.slot].exec_tid = 0
 			}
 			s.mtx.unlock()
-			if should_run && item.cb != unsafe { nil } {
-				item.cb(cause, item.user_data)
-			}
-			if should_run {
-				s.mtx.lock()
-				if item.slot >= 0 && item.slot < s.callbacks.len
-					&& s.callbacks[item.slot].generation == item.gen
-					&& s.callbacks[item.slot].state == .executing {
-					s.callbacks[item.slot].state = .empty
-					s.callbacks[item.slot].cb = unsafe { nil }
-					s.callbacks[item.slot].user_data = unsafe { nil }
-					s.callbacks[item.slot].exec_tid = 0
-				}
-				s.mtx.unlock()
-			}
 		}
-		if pending_cbs.cap > 0 {
-			unsafe { pending_cbs.free() }
-		}
-		release_context_state(s)
+	}
+	if all_cbs.cap > 0 {
+		unsafe { all_cbs.free() }
+	}
+	// Phase 3: release all extra references acquired during traversal.
+	for i := 0; i < queue.len; i++ {
+		release_context_state(queue[i])
 	}
 	if queue.cap > 0 {
 		unsafe { queue.free() }

@@ -4,6 +4,8 @@ User-visible changes, newest release first.
 
 ## [Unreleased]
 
+## 0.2.1 — 2026-12-11
+
 - Fixed a TSan data race in `base.context` (`release_context_state`): compare `par.children[i]` and `cur` by pointer identity (`voidptr(...)`) instead of struct-pointer `==`, preventing V 0.5.3 from dereferencing sibling `ContextState` values without their mutex during concurrent child teardown.
 - Migrated to vlint policy v2 with inherited CI version selection; fixed overflow-prone parser bounds and hardened allocation and error-path cleanup.
 - Consolidated DRIFT/CI tooling and secondary pins under `tools/` (`tools/v-commit`, `tools/drift/{cli-version,revision,run-drift.sh,run-pr-tests.sh,bridges,tests}`), removed unused `.v.mod.stop`, fixed the stale `toolchain.lock` comment in `Makefile`, and aligned `.gitattributes` LF rules with `.editorconfig`.

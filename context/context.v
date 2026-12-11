@@ -230,7 +230,7 @@ fn release_context_state(st &ContextState) {
 		if par != unsafe { nil } {
 			par.mtx.lock()
 			for i := 0; i < par.children.len; i++ {
-				if par.children[i] == cur {
+				if voidptr(par.children[i]) == voidptr(cur) {
 					last := par.children.len - 1
 					if i != last {
 						par.children[i] = par.children[last]

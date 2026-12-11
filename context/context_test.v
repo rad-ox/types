@@ -755,3 +755,86 @@ fn test_bounded_context_helpers() {
 	assert sub.is_done()
 	assert sub.cause_code() == err_canceled
 }
+
+struct SiblingRaceArg {
+mut:
+	ctx   Context
+	stop  int
+	mtx   &sync.Mutex = unsafe { nil }
+	ready int
+}
+
+fn sibling_eval_worker(ud voidptr) {
+	mut arg := unsafe { &SiblingRaceArg(ud) }
+	arg.mtx.lock()
+	arg.ready = 1
+	arg.mtx.unlock()
+	for {
+		_ = arg.ctx.cause_code()
+		arg.mtx.lock()
+		done := arg.stop != 0
+		arg.mtx.unlock()
+		if done {
+			break
+		}
+	}
+}
+
+fn test_concurrent_sibling_release_no_data_race() {
+	mut bg := background()
+	opts := ContextOptions{
+		max_callbacks: 4
+		max_children:  4
+	}
+	mut parent, mut p_cancel := with_cancel(mut bg, opts) or {
+		unsafe { err.free() }
+		assert false
+		return
+	}
+	mut sib1, mut sib1_cancel := with_cancel(mut parent, opts) or {
+		unsafe { err.free() }
+		p_cancel.close()
+		parent.destroy()
+		assert false
+		return
+	}
+	mut arg := &SiblingRaceArg{
+		ctx: sib1
+		mtx: sync.new_mutex()
+	}
+	t := spawn sibling_eval_worker(voidptr(arg))
+	for {
+		arg.mtx.lock()
+		rdy := arg.ready
+		arg.mtx.unlock()
+		if rdy != 0 {
+			break
+		}
+		time.sleep(100 * time.microsecond)
+	}
+
+	// Sibling 2 is placed after sib1 in parent.children; destroying sib2 iterates
+	// parent.children starting at index 0 (sib1) while worker calls sib1.cause_code().
+	for _ in 0 .. 200 {
+		mut sib2, mut sib2_cancel := with_cancel(mut parent, opts) or {
+			unsafe { err.free() }
+			assert false
+			break
+		}
+		sib2_cancel.close()
+		sib2.destroy()
+	}
+
+	arg.mtx.lock()
+	arg.stop = 1
+	arg.mtx.unlock()
+	t.wait()
+
+	arg.mtx.destroy()
+	unsafe { free(arg.mtx) }
+	unsafe { free(arg) }
+	sib1_cancel.close()
+	sib1.destroy()
+	p_cancel.close()
+	parent.destroy()
+}

@@ -77,9 +77,12 @@ tsan: vmod-shim
 	done
 
 # Verify external VMODULES consumer can import base and all 8 submodules cleanly.
+# Stop ancestor lookup so the probe can only find base through the module shim.
 ext-probe: vmod-shim
-	@tmp=$$(mktemp -d); \
+	@tmp='$(CURDIR)/.build/ext-probe.'$$$$; \
+	mkdir "$$tmp"; \
 	trap 'rm -rf "$$tmp"' EXIT; \
+	touch "$$tmp/.v.mod.stop"; \
 	printf 'module main\nimport base\nimport base.types\nimport base.errors\nimport base.validate\nimport base.resources\nimport base.context as bctx\nimport base.clock\nimport base.config\nimport base.realtime\nfn main() {\n\t_ = base.version\n\t_ = types.err_invalid_input\n\t_ = errors.Code.invalid_input\n\t_ = validate.err_validation_failed\n\t_ = resources.err_limit_exceeded\n\tbg := bctx.background()\n\t_ = bg.is_done()\n\t_ = clock.new_monotonic_clock()\n\t_ = config.err_missing_key\n\t_ = realtime.err_deadline_missed\n}\n' > "$$tmp/ext_probe.v"; \
 	VMODULES='$(VMOD_ROOT)' '$(V)' -W -check "$$tmp/ext_probe.v"; \
 	VMODULES='$(VMOD_ROOT)' '$(V)' -W -gc none -check "$$tmp/ext_probe.v"

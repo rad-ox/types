@@ -3,6 +3,7 @@ module main
 import drift_v
 import math
 import strconv
+import base.errors
 import base.types
 import x.json2
 
@@ -42,7 +43,7 @@ fn run_core_case(mut ctx drift_v.DriftContext, case_id string) ! {
 			} else {
 				ok = false
 				err_code = '${err.code()}'
-				unsafe { err.free() }
+				errors.destroy_error(err)
 			}
 		}
 		'positive' {
@@ -53,7 +54,7 @@ fn run_core_case(mut ctx drift_v.DriftContext, case_id string) ! {
 			} else {
 				ok = false
 				err_code = '${err.code()}'
-				unsafe { err.free() }
+				errors.destroy_error(err)
 			}
 		}
 		'positive_add' {
@@ -66,17 +67,17 @@ fn run_core_case(mut ctx drift_v.DriftContext, case_id string) ! {
 					} else {
 						ok = false
 						err_code = '${err.code()}'
-						unsafe { err.free() }
+						errors.destroy_error(err)
 					}
 				} else {
 					ok = false
 					err_code = '${err.code()}'
-					unsafe { err.free() }
+					errors.destroy_error(err)
 				}
 			} else {
 				ok = false
 				err_code = '${err.code()}'
-				unsafe { err.free() }
+				errors.destroy_error(err)
 			}
 		}
 		'positive_add_i64_str' {
@@ -90,17 +91,17 @@ fn run_core_case(mut ctx drift_v.DriftContext, case_id string) ! {
 					} else {
 						ok = false
 						err_code = '${err.code()}'
-						unsafe { err.free() }
+						errors.destroy_error(err)
 					}
 				} else {
 					ok = false
 					err_code = '${err.code()}'
-					unsafe { err.free() }
+					errors.destroy_error(err)
 				}
 			} else {
 				ok = false
 				err_code = '${err.code()}'
-				unsafe { err.free() }
+				errors.destroy_error(err)
 			}
 		}
 		'non_empty_string' {
@@ -112,7 +113,7 @@ fn run_core_case(mut ctx drift_v.DriftContext, case_id string) ! {
 			} else {
 				ok = false
 				err_code = '${err.code()}'
-				unsafe { err.free() }
+				errors.destroy_error(err)
 			}
 		}
 		'non_empty_string_invalid_utf8' {
@@ -130,7 +131,7 @@ fn run_core_case(mut ctx drift_v.DriftContext, case_id string) ! {
 			} else {
 				ok = false
 				err_code = '${err.code()}'
-				unsafe { err.free() }
+				errors.destroy_error(err)
 			}
 		}
 		'non_empty_array_ops' {
@@ -145,13 +146,13 @@ fn run_core_case(mut ctx drift_v.DriftContext, case_id string) ! {
 				arr.push(int_input) or {
 					ok = false
 					err_code = '${err.code()}'
-					unsafe { err.free() }
+					errors.destroy_error(err)
 				}
 				if ok {
 					arr.set(int(int_arg), i64(0)) or {
 						ok = false
 						err_code = '${err.code()}'
-						unsafe { err.free() }
+						errors.destroy_error(err)
 					}
 				}
 				int_out = i64(arr.len())
@@ -165,7 +166,7 @@ fn run_core_case(mut ctx drift_v.DriftContext, case_id string) ! {
 			} else {
 				ok = false
 				err_code = '${err.code()}'
-				unsafe { err.free() }
+				errors.destroy_error(err)
 			}
 		}
 		'non_empty_array_empty' {
@@ -180,7 +181,7 @@ fn run_core_case(mut ctx drift_v.DriftContext, case_id string) ! {
 			} else {
 				ok = false
 				err_code = '${err.code()}'
-				unsafe { err.free() }
+				errors.destroy_error(err)
 			}
 		}
 		'range_eval' {
@@ -194,12 +195,12 @@ fn run_core_case(mut ctx drift_v.DriftContext, case_id string) ! {
 				} else {
 					ok = false
 					err_code = '${err.code()}'
-					unsafe { err.free() }
+					errors.destroy_error(err)
 				}
 			} else {
 				ok = false
 				err_code = '${err.code()}'
-				unsafe { err.free() }
+				errors.destroy_error(err)
 			}
 		}
 		'range_new' {
@@ -210,7 +211,7 @@ fn run_core_case(mut ctx drift_v.DriftContext, case_id string) ! {
 			} else {
 				ok = false
 				err_code = '${err.code()}'
-				unsafe { err.free() }
+				errors.destroy_error(err)
 			}
 		}
 		'bounded_float_nonfinite' {
@@ -227,7 +228,7 @@ fn run_core_case(mut ctx drift_v.DriftContext, case_id string) ! {
 			} else {
 				ok = false
 				err_code = '${err.code()}'
-				unsafe { err.free() }
+				errors.destroy_error(err)
 			}
 		}
 		'bounded_zero' {
@@ -237,7 +238,7 @@ fn run_core_case(mut ctx drift_v.DriftContext, case_id string) ! {
 			} else {
 				ok = false
 				err_code = '${err.code()}'
-				unsafe { err.free() }
+				errors.destroy_error(err)
 			}
 		}
 		'validated_zero' {
@@ -247,7 +248,7 @@ fn run_core_case(mut ctx drift_v.DriftContext, case_id string) ! {
 			} else {
 				ok = false
 				err_code = '${err.code()}'
-				unsafe { err.free() }
+				errors.destroy_error(err)
 			}
 		}
 		'positive_checked_value' {
@@ -258,12 +259,12 @@ fn run_core_case(mut ctx drift_v.DriftContext, case_id string) ! {
 				} else {
 					ok = false
 					err_code = '${err.code()}'
-					unsafe { err.free() }
+					errors.destroy_error(err)
 				}
 			} else {
 				ok = false
 				err_code = '${err.code()}'
-				unsafe { err.free() }
+				errors.destroy_error(err)
 			}
 		}
 		'positive_checked_value_zero' {
@@ -273,7 +274,7 @@ fn run_core_case(mut ctx drift_v.DriftContext, case_id string) ! {
 			} else {
 				ok = false
 				err_code = '${err.code()}'
-				unsafe { err.free() }
+				errors.destroy_error(err)
 			}
 		}
 		else {

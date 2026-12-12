@@ -1,4 +1,4 @@
-# Module `base.validate` (P0 — Layer 1)
+# Module `base.validate` (P0 — Layer 2)
 
 - **Import:** `import base.validate`
 - **Directory:** `validate/` (`module validate`)

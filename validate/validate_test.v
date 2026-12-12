@@ -578,7 +578,7 @@ fn test_boundary_adapters_reuse_types() {
 	}
 
 	bounds := types.range(10, 20) or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}

@@ -40,6 +40,7 @@ Provides application-level hierarchical resource budgets, opaque single-owner id
 - `Lease`:
   - Single-owner value token with **0 per-lease heap allocation**.
   - Repeated `l.close(); l.close()` on the same variable is strictly idempotent (`l` is zeroed on first close).
+  - `l.release()` is an alias for `l.close()` with the same idempotence.
   - Closing an unclosed single-owner `Lease` after `budget.close()` or `budget.destroy()` is safe (lease holds a ref-count on `BudgetState` until `close()` runs).
   - Accidental alias copies closed while `BudgetState` is still alive return quota at most once; closing a stale alias **after** `BudgetState` has already been freed by both `budget.destroy()` and the original `lease.close()` is undefined.
   - `amount() u64`, `is_active() bool`, `close()`.

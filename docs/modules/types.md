@@ -1,8 +1,8 @@
-# Module `base.types` (P0 — Layer 0)
+# Module `base.types` (P0 — Layer 1)
 
 - **Import:** `import base.types`
 - **File:** `types/types.v` (`module types`), a submodule under the `base.v` root.
-- **Runtime imports:** `math` (vlib only). Zero internal imports. Zero dependency on `base.validate`.
+- **Runtime imports:** `base.errors` and `math` (vlib). No dependency on `base.validate`.
 - **Canonical owner of:** `TypedId[T]`, `PositiveInt`, `NonEmptyString`, `NonEmptyArray[T]`, `Range[T]`, `Bounded[T]`, `Validated[T]`.
 
 Does not reinvent V's native `?T`, `!T`, or `IError`.
@@ -20,7 +20,7 @@ Does not reinvent V's native `?T`, `!T`, or `IError`.
 | `err_validation_failed` | `1007` | Predicate failed in `validated()`, or uninitialized zero value accessed |
 | `err_overflow` | `1008` | Checked integer arithmetic overflow |
 
-All errors returned by `base.types` use `error_with_code` with static literal messages, so callers under `-gc none` release errors with `unsafe { err.free() }` at 0 leaks.
+Errors created by `base.types` use `errors.new_literal` with category `.invalid_input` and static literal messages. Callers under `-gc none` release them with `errors.destroy_error(err)`. `validated_with()` propagates caller-supplied rule errors unchanged.
 
 ## Public Types & Operations
 

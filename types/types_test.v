@@ -1,5 +1,6 @@
 module types
 
+import base.errors
 import math
 
 struct UserTag {}
@@ -8,8 +9,10 @@ struct OrderTag {}
 
 fn expect_err_code(err IError, expected int) {
 	code := err.code()
-	unsafe { err.free() }
+	category := errors.category_of(err)
+	errors.destroy_error(err)
 	assert code == expected
+	assert category == .invalid_input
 }
 
 fn take_typed_id(u TypedId[UserTag]) string {
@@ -18,7 +21,7 @@ fn take_typed_id(u TypedId[UserTag]) string {
 
 fn test_typed_id_valid_and_lifecycle() {
 	mut uid := id[UserTag]('user-42') or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}
@@ -28,7 +31,7 @@ fn test_typed_id_valid_and_lifecycle() {
 
 	// Phantom tag separation: TypedId[OrderTag] is a distinct type from TypedId[UserTag].
 	mut oid := id[OrderTag]('order-42') or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		uid.destroy()
 		assert false
 		return
@@ -89,19 +92,19 @@ fn test_typed_id_rejections() {
 
 fn test_positive_int() {
 	a := positive(40) or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}
 	b := positive(2) or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}
 	assert a.is_valid()
 	assert a.value() == 40
 	sum := a.checked_add(b) or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}
@@ -119,12 +122,12 @@ fn test_positive_int() {
 	}
 
 	max_p := positive(max_i64) or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}
 	one_p := positive(1) or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}
@@ -151,7 +154,7 @@ fn test_positive_int() {
 
 fn test_non_empty_string_utf8_and_lifecycle() {
 	mut s := non_empty_string('caffè') or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}
@@ -170,7 +173,7 @@ fn test_non_empty_string_utf8_and_lifecycle() {
 	cloned.destroy()
 
 	mut emoji := non_empty_string('🚀a') or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}
@@ -179,7 +182,7 @@ fn test_non_empty_string_utf8_and_lifecycle() {
 	emoji.destroy()
 
 	mut trimmed := non_empty_trimmed_string('  hi\t') or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}
@@ -250,8 +253,8 @@ fn test_non_empty_array_ops_and_atomicity() {
 
 	src_init := [10, 20]
 	mut arr := non_empty(src_init) or {
+		errors.destroy_error(err)
 		unsafe {
-			err.free()
 			src_init.free()
 		}
 		assert false
@@ -270,7 +273,7 @@ fn test_non_empty_array_ops_and_atomicity() {
 	assert arr.at(2) == none
 
 	arr.push(30) or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}
@@ -293,7 +296,7 @@ fn test_non_empty_array_ops_and_atomicity() {
 	assert arr.at(2) or { -1 } == 30
 
 	arr.set(1, 25) or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}
@@ -310,7 +313,7 @@ fn test_non_empty_array_ops_and_atomicity() {
 
 	mut dst := []int{len: 3}
 	copied := arr.copy_into(mut dst) or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		unsafe { dst.free() }
 		assert false
 		return
@@ -321,8 +324,8 @@ fn test_non_empty_array_ops_and_atomicity() {
 
 	rest_init := [2, 3]
 	mut from_first := non_empty_from_first(1, rest_init) or {
+		errors.destroy_error(err)
 		unsafe {
-			err.free()
 			rest_init.free()
 		}
 		assert false
@@ -376,8 +379,8 @@ fn test_non_empty_array_string_ownership_and_growth() {
 	src[1] = owned[1]
 
 	mut arr := non_empty(src) or {
+		errors.destroy_error(err)
 		unsafe {
-			err.free()
 			src.clear()
 			src.free()
 			owned.free()
@@ -387,8 +390,8 @@ fn test_non_empty_array_string_ownership_and_growth() {
 	}
 	// Grow across multiple capacity doublings (2 -> 4 -> 8).
 	arr.push(owned[2]) or {
+		errors.destroy_error(err)
 		unsafe {
-			err.free()
 			src.clear()
 			src.free()
 			owned.free()
@@ -397,8 +400,8 @@ fn test_non_empty_array_string_ownership_and_growth() {
 		return
 	}
 	arr.push(owned[3]) or {
+		errors.destroy_error(err)
 		unsafe {
-			err.free()
 			src.clear()
 			src.free()
 			owned.free()
@@ -407,8 +410,8 @@ fn test_non_empty_array_string_ownership_and_growth() {
 		return
 	}
 	arr.push(owned[4]) or {
+		errors.destroy_error(err)
 		unsafe {
-			err.free()
 			src.clear()
 			src.free()
 			owned.free()
@@ -438,7 +441,7 @@ fn test_non_empty_array_string_ownership_and_growth() {
 
 fn test_range_and_span_i64() {
 	r := range[i64](1, 5) or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}
@@ -450,7 +453,7 @@ fn test_range_and_span_i64() {
 	assert r.contains(4)
 	assert !r.contains(5)
 	s := span_i64(r) or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}
@@ -464,29 +467,29 @@ fn test_range_and_span_i64() {
 
 	// Negative-to-positive span and overflow boundaries.
 	r_neg := range[i64](-10, 10) or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}
 	assert (span_i64(r_neg) or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}) == 20
 
 	r_max := range[i64](min_i64, -1) or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}
 	assert (span_i64(r_max) or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}) == max_i64
 
 	r_ovf1 := range[i64](min_i64, 0) or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}
@@ -497,7 +500,7 @@ fn test_range_and_span_i64() {
 	}
 
 	r_ovf2 := range[i64](min_i64, max_i64) or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}
@@ -552,7 +555,7 @@ fn test_range_and_span_i64() {
 
 fn test_bounded() {
 	b := bounded[int](5, 1, 10) or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}
@@ -560,18 +563,18 @@ fn test_bounded() {
 	assert b.min() == 1
 	assert b.max() == 10
 	assert (b.value() or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}) == 5
 
 	b2 := b.with_value(10) or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}
 	assert (b2.value() or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}) == 10
@@ -659,13 +662,13 @@ fn check_positive_custom(v int) ! {
 
 fn test_validated() {
 	v := validated[int](42, is_even) or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}
 	assert v.is_valid()
 	assert (v.value() or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}) == 42
@@ -683,13 +686,13 @@ fn test_validated() {
 	}
 
 	vw := validated_with[int](7, check_positive_custom) or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}
 	assert vw.is_valid()
 	assert (vw.value() or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}) == 7
@@ -697,7 +700,9 @@ fn test_validated() {
 	if _ := validated_with[int](-3, check_positive_custom) {
 		assert false
 	} else {
-		expect_err_code(err, 2099)
+		code := err.code()
+		errors.destroy_error(err)
+		assert code == 2099
 	}
 
 	if _ := validated_with[int](7, unsafe { nil }) {
@@ -717,12 +722,12 @@ fn test_validated() {
 
 fn test_positive_int_checked_value() {
 	p := positive(7) or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}
 	v := p.checked_value() or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}

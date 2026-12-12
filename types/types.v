@@ -2,6 +2,7 @@
 // for the V6 ecosystem. Does not duplicate V's native ?T, !T, or IError.
 module types
 
+import base.errors
 import math
 
 // Local stable error codes for module base.types (1000..1099).
@@ -101,17 +102,17 @@ pub struct TypedId[T] {
 // Clones raw; O(n) time and allocation.
 pub fn id[T](raw string) !TypedId[T] {
 	if raw == '' {
-		return error_with_code('id cannot be empty', err_empty_input)
+		return errors.new_literal(err_empty_input, .invalid_input, 'id cannot be empty')
 	}
 	for i := 0; i < raw.len; i++ {
 		b := raw[i]
 		if b < 0x20 || b == 0x7f {
-			return error_with_code('id contains control or NUL byte', err_invalid_input)
+			return errors.new_literal(err_invalid_input, .invalid_input, 'id contains control or NUL byte')
 		}
 	}
 	_, ok := utf8_rune_count(raw)
 	if !ok {
-		return error_with_code('id contains invalid utf-8', err_invalid_input)
+		return errors.new_literal(err_invalid_input, .invalid_input, 'id contains invalid utf-8')
 	}
 	return TypedId[T]{
 		raw: raw.clone()
@@ -156,7 +157,7 @@ pub struct PositiveInt {
 // Time O(1); 0 allocations.
 pub fn positive(value i64) !PositiveInt {
 	if value <= 0 {
-		return error_with_code('value must be positive', err_non_positive)
+		return errors.new_literal(err_non_positive, .invalid_input, 'value must be positive')
 	}
 	return PositiveInt{
 		val: value
@@ -172,7 +173,7 @@ pub fn (p PositiveInt) value() i64 {
 // err_validation_failed on an uninitialized zero value PositiveInt{}.
 pub fn (p PositiveInt) checked_value() !i64 {
 	if p.val <= 0 {
-		return error_with_code('uninitialized positive int', err_validation_failed)
+		return errors.new_literal(err_validation_failed, .invalid_input, 'uninitialized positive int')
 	}
 	return p.val
 }
@@ -187,10 +188,10 @@ pub fn (p PositiveInt) is_valid() bool {
 // Time O(1); 0 allocations.
 pub fn (p PositiveInt) checked_add(other PositiveInt) !PositiveInt {
 	if p.val <= 0 || other.val <= 0 {
-		return error_with_code('positive int operand must be > 0', err_non_positive)
+		return errors.new_literal(err_non_positive, .invalid_input, 'positive int operand must be > 0')
 	}
 	if p.val > max_i64 - other.val {
-		return error_with_code('positive int addition overflow', err_overflow)
+		return errors.new_literal(err_overflow, .invalid_input, 'positive int addition overflow')
 	}
 	return PositiveInt{
 		val: p.val + other.val
@@ -212,11 +213,11 @@ pub struct NonEmptyString {
 // Time O(n); allocates cloned string.
 pub fn non_empty_string(text string) !NonEmptyString {
 	if text == '' {
-		return error_with_code('string cannot be empty', err_empty_input)
+		return errors.new_literal(err_empty_input, .invalid_input, 'string cannot be empty')
 	}
 	runes, ok := utf8_rune_count(text)
 	if !ok {
-		return error_with_code('string contains invalid utf-8', err_invalid_input)
+		return errors.new_literal(err_invalid_input, .invalid_input, 'string contains invalid utf-8')
 	}
 	return NonEmptyString{
 		raw:        text.clone()
@@ -230,10 +231,10 @@ pub fn non_empty_string(text string) !NonEmptyString {
 pub fn non_empty_trimmed_string(text string) !NonEmptyString {
 	runes, ok := utf8_rune_count(text)
 	if !ok {
-		return error_with_code('string contains invalid utf-8', err_invalid_input)
+		return errors.new_literal(err_invalid_input, .invalid_input, 'string contains invalid utf-8')
 	}
 	if text == '' {
-		return error_with_code('string cannot be empty', err_empty_input)
+		return errors.new_literal(err_empty_input, .invalid_input, 'string cannot be empty')
 	}
 	mut has_non_ws := false
 	for i := 0; i < text.len; i++ {
@@ -244,7 +245,7 @@ pub fn non_empty_trimmed_string(text string) !NonEmptyString {
 		}
 	}
 	if !has_non_ws {
-		return error_with_code('string cannot be whitespace-only', err_empty_input)
+		return errors.new_literal(err_empty_input, .invalid_input, 'string cannot be whitespace-only')
 	}
 	return NonEmptyString{
 		raw:        text.clone()
@@ -304,7 +305,7 @@ mut:
 // Rejects empty items with err_empty_input. Time O(n); 1 backing allocation.
 pub fn non_empty[T](items []T) !NonEmptyArray[T] {
 	if items.len == 0 {
-		return error_with_code('array cannot be empty', err_empty_input)
+		return errors.new_literal(err_empty_input, .invalid_input, 'array cannot be empty')
 	}
 	mut out := []T{cap: items.len}
 	for item in items {
@@ -319,7 +320,7 @@ pub fn non_empty[T](items []T) !NonEmptyArray[T] {
 // Fails with err_overflow if 1 + rest.len overflows int.
 pub fn non_empty_from_first[T](first T, rest []T) !NonEmptyArray[T] {
 	if rest.len >= max_int {
-		return error_with_code('array capacity overflow', err_overflow)
+		return errors.new_literal(err_overflow, .invalid_input, 'array capacity overflow')
 	}
 	mut out := []T{cap: 1 + rest.len}
 	out << first
@@ -369,10 +370,10 @@ pub fn (a NonEmptyArray[T]) at(index int) ?T {
 // Fails with err_empty_input if a is zero-value or err_out_of_bounds if dst.len < a.len().
 pub fn (a NonEmptyArray[T]) copy_into(mut dst []T) !int {
 	if a.items.len == 0 {
-		return error_with_code('array is uninitialized', err_empty_input)
+		return errors.new_literal(err_empty_input, .invalid_input, 'array is uninitialized')
 	}
 	if dst.len < a.items.len {
-		return error_with_code('destination slice too small', err_out_of_bounds)
+		return errors.new_literal(err_out_of_bounds, .invalid_input, 'destination slice too small')
 	}
 	for i := 0; i < a.items.len; i++ {
 		dst[i] = a.items[i]
@@ -384,7 +385,7 @@ pub fn (a NonEmptyArray[T]) copy_into(mut dst []T) !int {
 // Fails with err_out_of_bounds (state unchanged) if index is out of range or zero value.
 pub fn (mut a NonEmptyArray[T]) set(index int, value T) ! {
 	if index < 0 || index >= a.items.len {
-		return error_with_code('index out of bounds', err_out_of_bounds)
+		return errors.new_literal(err_out_of_bounds, .invalid_input, 'index out of bounds')
 	}
 	a.items[index] = value
 }
@@ -393,11 +394,11 @@ pub fn (mut a NonEmptyArray[T]) set(index int, value T) ! {
 // Fails with err_empty_input if called on an uninitialized zero value, or err_overflow on capacity overflow.
 pub fn (mut a NonEmptyArray[T]) push(value T) ! {
 	if a.items.len == 0 {
-		return error_with_code('cannot push to uninitialized array', err_empty_input)
+		return errors.new_literal(err_empty_input, .invalid_input, 'cannot push to uninitialized array')
 	}
 	if a.items.len == a.items.cap {
 		if a.items.cap >= max_int {
-			return error_with_code('array capacity overflow', err_overflow)
+			return errors.new_literal(err_overflow, .invalid_input, 'array capacity overflow')
 		}
 		new_cap := if a.items.cap > max_int / 2 { max_int } else { a.items.cap * 2 }
 		mut grown := []T{cap: new_cap}
@@ -435,15 +436,15 @@ pub fn range[T](lo T, hi T) !Range[T] {
 	$if T is f32 {
 		if math.is_nan(f64(lo)) || math.is_nan(f64(hi)) || math.is_inf(f64(lo), 0)
 			|| math.is_inf(f64(hi), 0) {
-			return error_with_code('range bounds must be finite', err_nan_or_inf)
+			return errors.new_literal(err_nan_or_inf, .invalid_input, 'range bounds must be finite')
 		}
 	} $else $if T is f64 {
 		if math.is_nan(lo) || math.is_nan(hi) || math.is_inf(lo, 0) || math.is_inf(hi, 0) {
-			return error_with_code('range bounds must be finite', err_nan_or_inf)
+			return errors.new_literal(err_nan_or_inf, .invalid_input, 'range bounds must be finite')
 		}
 	}
 	if lo > hi {
-		return error_with_code('range lower bound exceeds upper bound', err_invalid_range)
+		return errors.new_literal(err_invalid_range, .invalid_input, 'range lower bound exceeds upper bound')
 	}
 	return Range[T]{
 		lo: lo
@@ -520,11 +521,11 @@ pub fn (r Range[T]) intersect(other Range[T]) ?Range[T] {
 // Fails with err_overflow if hi - lo exceeds max_i64 or err_invalid_range if lo > hi.
 pub fn span_i64(r Range[i64]) !i64 {
 	if r.lo > r.hi {
-		return error_with_code('range lower bound exceeds upper bound', err_invalid_range)
+		return errors.new_literal(err_invalid_range, .invalid_input, 'range lower bound exceeds upper bound')
 	}
 	width := u64(r.hi) - u64(r.lo)
 	if width > u64(max_i64) {
-		return error_with_code('range span overflows i64', err_overflow)
+		return errors.new_literal(err_overflow, .invalid_input, 'range span overflows i64')
 	}
 	return i64(width)
 }
@@ -547,19 +548,19 @@ pub fn bounded[T](value T, min T, max T) !Bounded[T] {
 		if math.is_nan(f64(value)) || math.is_nan(f64(min)) || math.is_nan(f64(max))
 			|| math.is_inf(f64(value), 0) || math.is_inf(f64(min), 0)
 			|| math.is_inf(f64(max), 0) {
-			return error_with_code('bounded values must be finite', err_nan_or_inf)
+			return errors.new_literal(err_nan_or_inf, .invalid_input, 'bounded values must be finite')
 		}
 	} $else $if T is f64 {
 		if math.is_nan(value) || math.is_nan(min) || math.is_nan(max) || math.is_inf(value, 0)
 			|| math.is_inf(min, 0) || math.is_inf(max, 0) {
-			return error_with_code('bounded values must be finite', err_nan_or_inf)
+			return errors.new_literal(err_nan_or_inf, .invalid_input, 'bounded values must be finite')
 		}
 	}
 	if min > max {
-		return error_with_code('bounded min exceeds max', err_invalid_range)
+		return errors.new_literal(err_invalid_range, .invalid_input, 'bounded min exceeds max')
 	}
 	if value < min || value > max {
-		return error_with_code('value out of bounds', err_out_of_bounds)
+		return errors.new_literal(err_out_of_bounds, .invalid_input, 'value out of bounds')
 	}
 	return Bounded[T]{
 		val:   value
@@ -572,7 +573,7 @@ pub fn bounded[T](value T, min T, max T) !Bounded[T] {
 // value returns the constrained value, failing closed with err_validation_failed on zero value.
 pub fn (b Bounded[T]) value() !T {
 	if !b.valid {
-		return error_with_code('uninitialized bounded value', err_validation_failed)
+		return errors.new_literal(err_validation_failed, .invalid_input, 'uninitialized bounded value')
 	}
 	return b.val
 }
@@ -596,7 +597,7 @@ pub fn (b Bounded[T]) is_valid() bool {
 // Fails with err_validation_failed on zero value, err_nan_or_inf, or err_out_of_bounds.
 pub fn (b Bounded[T]) with_value(next T) !Bounded[T] {
 	if !b.valid {
-		return error_with_code('uninitialized bounded value', err_validation_failed)
+		return errors.new_literal(err_validation_failed, .invalid_input, 'uninitialized bounded value')
 	}
 	return bounded[T](next, b.lo, b.hi)
 }
@@ -613,10 +614,10 @@ pub struct Validated[T] {
 // validated constructs Validated[T] if rule != nil and rule(value) returns true, else err_validation_failed.
 pub fn validated[T](value T, rule fn (T) bool) !Validated[T] {
 	if rule == unsafe { nil } {
-		return error_with_code('validation rule cannot be nil', err_validation_failed)
+		return errors.new_literal(err_validation_failed, .invalid_input, 'validation rule cannot be nil')
 	}
 	if !rule(value) {
-		return error_with_code('validation rule failed', err_validation_failed)
+		return errors.new_literal(err_validation_failed, .invalid_input, 'validation rule failed')
 	}
 	return Validated[T]{
 		val:   value
@@ -627,7 +628,7 @@ pub fn validated[T](value T, rule fn (T) bool) !Validated[T] {
 // validated_with constructs Validated[T] if rule != nil and rule(value) succeeds, propagating rule's error.
 pub fn validated_with[T](value T, rule fn (T) !) !Validated[T] {
 	if rule == unsafe { nil } {
-		return error_with_code('validation rule cannot be nil', err_validation_failed)
+		return errors.new_literal(err_validation_failed, .invalid_input, 'validation rule cannot be nil')
 	}
 	rule(value)!
 	return Validated[T]{
@@ -644,7 +645,7 @@ pub fn (v Validated[T]) is_valid() bool {
 // value returns the validated payload, failing closed with err_validation_failed on zero value.
 pub fn (v Validated[T]) value() !T {
 	if !v.valid {
-		return error_with_code('uninitialized validated value', err_validation_failed)
+		return errors.new_literal(err_validation_failed, .invalid_input, 'uninitialized validated value')
 	}
 	return v.val
 }

@@ -14,7 +14,7 @@ VMOD_NAME = re.compile(r"^\s*name:\s*'([^']+)'", re.M)
 # Strict per-module allowed runtime imports (internal DAG + audited vlib only).
 ALLOWED_RUNTIME_IMPORTS = {
     'base': set(),
-    'base.types': {'math'},
+    'base.types': {'base.errors', 'math'},
     'base.errors': set(),
     'base.validate': {'base.types', 'base.errors'},
     'base.resources': {'base.errors', 'sync', 'sync.stdatomic'},

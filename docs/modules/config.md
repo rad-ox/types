@@ -1,4 +1,4 @@
-# Module `base.config` (P2 — Layer 2)
+# Module `base.config` (P2 — Layer 3)
 
 - **Import:** `import base.config`
 - **Directory:** `config/` (`module config`)
@@ -40,7 +40,7 @@ Context termination during `Watcher.reload`/`wait_change` propagates `context.er
 ### Schema & Strict Validation (Fail-Closed)
 - `ValueType { unset, str_val, int_val, bool_val }` — zero value `.unset` fails `Schema.validate()` closed!
 - `FieldSpec { key, value_type, required, sensitive, has_min, min_val, has_max, max_val, non_empty }` — no fallback defaults. Explicit constructors: `string_field(key, required, non_empty)`, `secret_string_field(key, required)`, `int_field(key, required)`, `int_range_field(key, min_val, max_val, required)`, `bool_field(key, required)`.
-- `Schema { fields []FieldSpec, allow_unknown bool, max_violations int }` — `allow_unknown` defaults to `false`; `max_violations > 0`.
+- `Schema { fields []FieldSpec, allow_unknown bool, max_violations int }` — `allow_unknown` defaults to `false`; `max_violations > 0`. If enabled, undeclared keys are stored as sensitive strings: `format_redacted()` hides their values, while `get_string()` and `find_string()` still return them.
 - `validate_entries(entries []EntryView, schema Schema) !validate.Report`.
 
 ### Immutable `Snapshot`

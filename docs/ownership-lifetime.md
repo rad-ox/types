@@ -19,7 +19,7 @@ Every public type falls into one of three ownership categories:
 ### Normative `-gc none` Invariants (Pinned to V 0.5.3)
 
 1. **`IError` cleanup:** In V 0.5.3, `unsafe { err.free() }` executes `v_free(ie->_object)` only and does **not** dispatch to a concrete struct's `.free()` method.
-   - For simple errors built with `error_with_code('literal', code)` (used in `base.types`) or `errors.new_literal(code, cat, 'literal')`, the string is a static literal (`is_lit = 1`), so both `errors.destroy_error(err)` and `unsafe { err.free() }` free the box with 0 leaks.
+   - Errors built with `errors.new_literal(code, cat, 'literal')` (including those created by `base.types`) or `error_with_code('literal', code)` have no owned message to free. Use `errors.destroy_error(err)` to release the box.
    - For `StructuredError` carrying owned messages, `[]Field`, or wrapped `cause` chains, callers under `-gc none` **must** call `errors.destroy_error(err)` (which deep-frees owned message, fields, and recursive causal chain, then frees the box once). Never pass `error_sentinel`.
    - `wrap` and `ErrorGroup.add` take ownership only of `StructuredError` or static-literal `MessageError`; foreign custom `IError` types owning private heap buffers must not be blindly adopted.
 2. **Mutex cleanup:** In V 0.5.3, `sync.Mutex` is `@[heap]`. Every mutex inside shared-state structs is allocated via `sync.new_mutex()` and released via `mtx.destroy(); unsafe { free(mtx) }` when the owning state's reference count reaches 0.

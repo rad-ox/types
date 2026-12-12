@@ -8,13 +8,13 @@ The repository root contains `v.mod` (`name: 'base'`), `base.v` (`module base`),
 
 ```text
 base.v                      # Root module `base` (version metadata)
-types/types.v               # Layer 0: `base.types` (domain value types)
+types/types.v               # Layer 1: `base.types` (domain value types)
 errors/                     # Layer 0: `base.errors` (structured IError, codes, fields, cause, group)
-validate/                   # Layer 1: `base.validate` (boundary Violation, Report, Rule, ValidationContext, CrossFieldRule)
+validate/                   # Layer 2: `base.validate` (boundary Violation, Report, Rule, ValidationContext, CrossFieldRule)
 resources/                  # Layer 1: `base.resources` (Limit/Limits, Cost, Quota, hierarchical Budget, opaque Lease)
 context/                    # Layer 1: `base.context` (monotonic Context, Cancel, MonotonicClockRef, CancellationRegistration)
 clock/                      # Layer 2: `base.clock` (SystemClock, MonotonicClock, ManualClock, RFC3339 Timestamp)
-config/                     # Layer 2: `base.config` (SourceSpec/Source, Schema, immutable Snapshot, atomic Watcher)
+config/                     # Layer 3: `base.config` (SourceSpec/Source, Schema, immutable Snapshot, atomic Watcher)
 realtime/                   # Layer 3: `base.realtime` (ExecutionProfile, Deadline, TimingReport, measure — no bench dep)
 docs/
   api-design.md             # API design conventions and checklist
@@ -39,13 +39,13 @@ Production runtime imports flow strictly downward from higher layers to lower la
 
 ```text
 Layer 3:  base.realtime  ──► base.clock, base.context, base.resources, base.errors
-Layer 2:  base.clock     ──► base.context, base.errors
           base.config    ──► base.validate, base.context, base.errors
-Layer 1:  base.validate  ──► base.types, base.errors
+Layer 2:  base.clock     ──► base.context, base.errors
+          base.validate  ──► base.types, base.errors
+Layer 1:  base.types     ──► base.errors (and vlib: math)
           base.resources ──► base.errors
           base.context   ──► base.errors
-Layer 0:  base.types     ──► (vlib: math)
-          base.errors    ──► (vlib only)
+Layer 0:  base.errors    ──► (no imports)
 ```
 
 ### Runtime vs Dev Import Separation

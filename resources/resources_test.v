@@ -528,6 +528,28 @@ fn test_budget_max_hierarchy_depth_boundary() {
 	unsafe { chain.free() }
 }
 
+fn test_lease_release_returns_quota_once() {
+	mut budget := new_budget(BudgetOptions{
+		limits:            Limits{
+			soft: finite_limit(8)
+			hard: finite_limit(10)
+		}
+		max_active_leases: 1
+	})!
+	defer {
+		budget.destroy()
+	}
+	mut lease := budget.acquire(4)!
+	assert budget.used() == 4
+	lease.release()
+	assert !lease.is_active()
+	assert budget.used() == 0
+	lease.close()
+	lease.release()
+	assert budget.used() == 0
+	assert budget.active_leases() == 0
+}
+
 fn test_lease_lifecycle_idempotence_aliasing_and_destroy_order() {
 	opts := BudgetOptions{
 		limits:            Limits{

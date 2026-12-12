@@ -1,5 +1,7 @@
 module types
 
+import base.errors
+
 // Deterministic SplitMix64 PRNG for seeded law tests.
 struct SplitMix64 {
 mut:
@@ -35,7 +37,7 @@ fn test_law_positivity_and_overflow_safety() {
 		raw := i64(rng.next_u64())
 		if raw > 0 {
 			p := positive(raw) or {
-				unsafe { err.free() }
+				errors.destroy_error(err)
 				assert false, 'seed=${seed} iter=${i}: expected positive(${raw}) to succeed'
 				return
 			}
@@ -46,7 +48,7 @@ fn test_law_positivity_and_overflow_safety() {
 				assert false, 'seed=${seed} iter=${i}: expected positive(${raw}) to fail'
 			} else {
 				code := err.code()
-				unsafe { err.free() }
+				errors.destroy_error(err)
 				assert code == err_non_positive
 			}
 		}
@@ -59,12 +61,12 @@ fn test_law_positivity_and_overflow_safety() {
 			rng.next_i64_range(1, 1000)
 		}
 		pa := positive(a_raw) or {
-			unsafe { err.free() }
+			errors.destroy_error(err)
 			assert false
 			return
 		}
 		pb := positive(b_raw) or {
-			unsafe { err.free() }
+			errors.destroy_error(err)
 			assert false
 			return
 		}
@@ -73,12 +75,12 @@ fn test_law_positivity_and_overflow_safety() {
 				assert false, 'seed=${seed} iter=${i}: expected overflow for ${a_raw} + ${b_raw}'
 			} else {
 				code := err.code()
-				unsafe { err.free() }
+				errors.destroy_error(err)
 				assert code == err_overflow
 			}
 		} else {
 			sum := pa.checked_add(pb) or {
-				unsafe { err.free() }
+				errors.destroy_error(err)
 				assert false, 'seed=${seed} iter=${i}: unexpected error for ${a_raw} + ${b_raw}'
 				return
 			}
@@ -94,10 +96,8 @@ fn test_law_non_emptiness_preservation() {
 	}
 	init_arr := [1]
 	mut arr := non_empty(init_arr) or {
-		unsafe {
-			err.free()
-			init_arr.free()
-		}
+		errors.destroy_error(err)
+		unsafe { init_arr.free() }
 		assert false
 		return
 	}
@@ -109,7 +109,7 @@ fn test_law_non_emptiness_preservation() {
 		val := int(rng.next_i64_range(-1000, 1000))
 		if i % 3 == 0 {
 			arr.push(val) or {
-				unsafe { err.free() }
+				errors.destroy_error(err)
 				arr.destroy()
 				unsafe { model.free() }
 				assert false, 'seed=${seed} iter=${i}: push failed'
@@ -119,7 +119,7 @@ fn test_law_non_emptiness_preservation() {
 		} else if i % 3 == 1 {
 			idx := int(rng.next_i64_range(0, model.len - 1))
 			arr.set(idx, val) or {
-				unsafe { err.free() }
+				errors.destroy_error(err)
 				arr.destroy()
 				unsafe { model.free() }
 				assert false, 'seed=${seed} iter=${i}: valid set failed'
@@ -135,7 +135,7 @@ fn test_law_non_emptiness_preservation() {
 				return
 			} else {
 				code := err.code()
-				unsafe { err.free() }
+				errors.destroy_error(err)
 				assert code == err_out_of_bounds
 			}
 		}
@@ -166,7 +166,7 @@ fn test_law_half_open_range_algebra() {
 				assert false, 'seed=${seed} iter=${i}: inverted range(${a1}, ${b1}) succeeded'
 			} else {
 				code := err.code()
-				unsafe { err.free() }
+				errors.destroy_error(err)
 				assert code == err_invalid_range
 			}
 			continue
@@ -178,12 +178,12 @@ fn test_law_half_open_range_algebra() {
 		hi2 := if a2 <= b2 { b2 } else { a2 }
 
 		r := range[i64](lo1, hi1) or {
-			unsafe { err.free() }
+			errors.destroy_error(err)
 			assert false
 			return
 		}
 		s := range[i64](lo2, hi2) or {
-			unsafe { err.free() }
+			errors.destroy_error(err)
 			assert false
 			return
 		}
@@ -237,13 +237,13 @@ fn test_law_bounded_and_neg_zero() {
 		v := rng.next_i64_range(-120, 120)
 		if v >= lo && v <= hi {
 			b := bounded[i64](v, lo, hi) or {
-				unsafe { err.free() }
+				errors.destroy_error(err)
 				assert false, 'seed=${seed} iter=${i}: bounded(${v}, ${lo}, ${hi}) failed'
 				return
 			}
 			assert b.is_valid()
 			assert (b.value() or {
-				unsafe { err.free() }
+				errors.destroy_error(err)
 				assert false
 				return
 			}) == v
@@ -252,7 +252,7 @@ fn test_law_bounded_and_neg_zero() {
 				assert false, 'seed=${seed} iter=${i}: bounded(${v}, ${lo}, ${hi}) succeeded'
 			} else {
 				code := err.code()
-				unsafe { err.free() }
+				errors.destroy_error(err)
 				assert code == err_out_of_bounds
 			}
 		}
@@ -261,17 +261,17 @@ fn test_law_bounded_and_neg_zero() {
 	// -0.0 normalization via IEEE-754 ordering.
 	neg_zero := -0.0
 	b0 := bounded[f64](neg_zero, 0.0, 1.0) or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}
 	assert (b0.value() or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}) == 0.0
 	r0 := range[f64](neg_zero, 0.0) or {
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		assert false
 		return
 	}

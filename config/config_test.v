@@ -752,7 +752,7 @@ fn test_snapshot_getters_and_clone() {
 		errors.destroy_error(err)
 	}
 	txt := cloned.format_redacted('***')!
-	assert txt == 'count=-7\nextra=ok\nname=svc'
+	assert txt == 'count=-7\nextra=***\nname=svc'
 	if txt.len > 0 {
 		unsafe { txt.free() }
 	}
@@ -766,6 +766,40 @@ fn test_snapshot_getters_and_clone() {
 		}
 		sources.free()
 	}
+}
+
+fn test_snapshot_redacts_unknown_keys_but_preserves_their_values() {
+	sources := [
+		SourceSpec(MemorySource{
+			source_name: 'mem'
+			pairs:       [
+				EntryView{
+					key:       'unlisted_token'
+					raw_value: 'private-token'
+				},
+			]
+		}),
+	]
+	defer {
+		for sp in sources {
+			if sp is MemorySource {
+				unsafe { sp.pairs.free() }
+			}
+		}
+		unsafe { sources.free() }
+	}
+	mut snap := load_snapshot(sources, Schema{ allow_unknown: true, max_violations: 8 },
+		LoadOptions{ max_entries: 8 })!
+	defer {
+		snap.destroy()
+	}
+	value := snap.get_string('unlisted_token')!
+	assert value == 'private-token'
+	redacted := snap.format_redacted('[MASKED]')!
+	defer {
+		unsafe { redacted.free() }
+	}
+	assert redacted == 'unlisted_token=[MASKED]'
 }
 
 fn test_watcher_atomicity_and_cancellation() {

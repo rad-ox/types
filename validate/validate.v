@@ -642,7 +642,7 @@ pub fn check_positive(mut r Report, path string, value i64) ! {
 	}
 	types.positive(value) or {
 		code := err.code()
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		r.add(path, code, 'value must be positive')!
 		return
 	}
@@ -658,7 +658,7 @@ pub fn check_non_empty_string(mut r Report, path string, value string) ! {
 	}
 	mut s := types.non_empty_string(value) or {
 		code := err.code()
-		unsafe { err.free() }
+		errors.destroy_error(err)
 		msg := if code == types.err_empty_input {
 			'string cannot be empty'
 		} else {

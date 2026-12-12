@@ -638,7 +638,7 @@ fn populate_resolved_from_merged(merged []Entry, schema Schema, mut resolved []R
 					str_val:    e.val.clone()
 					origin:     e.org.clone()
 					kind:       e.knd
-					sensitive:  false
+					sensitive:  true
 				}
 			}
 		}

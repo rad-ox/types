@@ -611,3 +611,8 @@ pub fn (mut l Lease) close() {
 		release_budget_state(st)
 	}
 }
+
+// release returns this lease's reservation; it is an alias for close().
+pub fn (mut l Lease) release() {
+	l.close()
+}
